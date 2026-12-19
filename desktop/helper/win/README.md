@@ -35,7 +35,7 @@ the second screen is logical `1920 + 200`. With mixed DPI the logical desktop th
 gaps/overlaps; that is fine because PetCore only uses positions relative to one screen.
 
 The helper does the same (`qt_screen_model.h`, unit-tested in
-`tests/test_qt_screen_model.cpp`):
+`fake/tests/test_qt_screen_model.cpp`):
 
 | value | conversion |
 |---|---|

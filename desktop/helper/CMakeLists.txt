@@ -77,14 +77,14 @@ install(TARGETS pet-helper RUNTIME DESTINATION .)
 # ---------------------------------------------------------------- tests
 option(PET_HELPER_TESTS "Build pet-helper tests" ON)
 if(PET_HELPER_TESTS)
-    add_executable(test_qt_screen_model tests/test_qt_screen_model.cpp)
+    add_executable(test_qt_screen_model fake/tests/test_qt_screen_model.cpp)
     target_link_libraries(test_qt_screen_model PRIVATE pet_helper_core)
     add_test(NAME pet_helper_qt_screen_model COMMAND test_qt_screen_model)
 
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
         add_test(NAME pet_helper_parity
-            COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_helper_parity.py
+            COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/fake/tests/test_helper_parity.py
                     $<TARGET_FILE:pet-helper>
                     ${CMAKE_CURRENT_SOURCE_DIR}/../../scripts
                     ${CMAKE_CURRENT_SOURCE_DIR}/fake/fixtures)
