@@ -1,0 +1,162 @@
+{
+ "monitors": [
+  {
+   "name": "DP-1",
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "scale": 1.0,
+   "focused": true,
+   "workspace": "1",
+   "overlay_open": false
+  }
+ ],
+ "windows": [
+  {
+   "id": "0xb",
+   "app": "firefox",
+   "title": "t",
+   "pid": 100,
+   "x": 1000,
+   "y": 0,
+   "w": 900,
+   "h": 700,
+   "workspace": "1",
+   "floating": true,
+   "fullscreen": false,
+   "focus_rank": 0
+  },
+  {
+   "id": "0xa",
+   "app": "kitty",
+   "title": "zsh",
+   "pid": 4242,
+   "x": 10,
+   "y": 20,
+   "w": 800,
+   "h": 600,
+   "workspace": "1",
+   "floating": true,
+   "fullscreen": false,
+   "focus_rank": 1
+  },
+  {
+   "id": "0xc",
+   "app": "kitty",
+   "title": "t",
+   "pid": 100,
+   "x": 1100,
+   "y": 100,
+   "w": 400,
+   "h": 300,
+   "workspace": "1",
+   "floating": true,
+   "fullscreen": false,
+   "focus_rank": 2
+  },
+  {
+   "id": "0xd",
+   "app": "wezterm-gui",
+   "title": "t",
+   "pid": 100,
+   "x": 0,
+   "y": 700,
+   "w": 300,
+   "h": 300,
+   "workspace": "1",
+   "floating": true,
+   "fullscreen": false,
+   "focus_rank": 3
+  }
+ ],
+ "active": {
+  "app": "firefox",
+  "title": "Mozilla"
+ },
+ "cursor": [
+  640,
+  480
+ ],
+ "terminals": {
+  "apps": [
+   "kitty"
+  ],
+  "known_unsupported": [
+   "WezTerm-GUI"
+  ],
+  "windows": {
+   "0xa": {
+    "priority": 10,
+    "grid": {
+     "cols": 80,
+     "rows": 6,
+     "cw": 9.0,
+     "ch": 18.5,
+     "ox": 4.0,
+     "oy": 2.0,
+     "font": "Cascadia Mono",
+     "fontPx": 14
+    },
+    "lines": [
+     "user@host:~$ ls -la projects",
+     "drwxr-xr-x 12 ethan ethan 4096 Dec 19 .",
+     "😀😀 emoji first then words héllo wörld",
+     "a b c d e f",
+     "",
+     "x1 y2 z3 Qq"
+    ]
+   },
+   "0xc": {
+    "priority": 1,
+    "grid": {
+     "cols": 80,
+     "rows": 6,
+     "cw": 9.0,
+     "ch": 18.5,
+     "ox": 4.0,
+     "oy": 2.0,
+     "font": "Cascadia Mono",
+     "fontPx": 14
+    },
+    "lines": [
+     "covered window text here"
+    ]
+   }
+  }
+ },
+ "cases": [
+  [
+   "scan"
+  ],
+  [
+   "scan",
+   "--prefer",
+   "0xc"
+  ],
+  [
+   "scan",
+   "--prefer",
+   "0xa"
+  ],
+  [
+   "geom",
+   "0xa"
+  ],
+  [
+   "geom",
+   "0xc"
+  ],
+  [
+   "geom",
+   "0xnope"
+  ],
+  [
+   "monitor"
+  ],
+  [
+   "cursor"
+  ]
+ ],
+ "repeat": 5
+}

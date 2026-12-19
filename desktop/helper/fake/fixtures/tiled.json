@@ -1,0 +1,168 @@
+{
+ "monitors": [
+  {
+   "name": "DP-1",
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "scale": 1.0,
+   "focused": true,
+   "workspace": "1",
+   "overlay_open": false
+  }
+ ],
+ "windows": [
+  {
+   "id": "0xa",
+   "app": "kitty",
+   "title": "t",
+   "pid": 100,
+   "x": 0,
+   "y": 0,
+   "w": 900,
+   "h": 1080,
+   "workspace": "1",
+   "floating": false,
+   "fullscreen": false,
+   "focus_rank": 2
+  },
+  {
+   "id": "0xb",
+   "app": "kitty",
+   "title": "t",
+   "pid": 100,
+   "x": 960,
+   "y": 0,
+   "w": 960,
+   "h": 1080,
+   "workspace": "1",
+   "floating": false,
+   "fullscreen": false,
+   "focus_rank": 3
+  },
+  {
+   "id": "0xc",
+   "app": "pavucontrol",
+   "title": "t",
+   "pid": 100,
+   "x": 800,
+   "y": 400,
+   "w": 300,
+   "h": 300,
+   "workspace": "1",
+   "floating": true,
+   "fullscreen": false,
+   "focus_rank": 1
+  },
+  {
+   "id": "0xd",
+   "app": "kitty",
+   "title": "t",
+   "pid": 100,
+   "x": 1000,
+   "y": 100,
+   "w": 200,
+   "h": 200,
+   "workspace": "1",
+   "floating": true,
+   "fullscreen": false,
+   "focus_rank": 4
+  },
+  {
+   "id": "0xe",
+   "app": "mpv",
+   "title": "t",
+   "pid": 100,
+   "x": 1000,
+   "y": 50,
+   "w": 300,
+   "h": 300,
+   "workspace": "1",
+   "floating": false,
+   "fullscreen": true,
+   "focus_rank": 0
+  }
+ ],
+ "cursor": [
+  100,
+  100
+ ],
+ "terminals": {
+  "apps": [
+   "kitty"
+  ],
+  "known_unsupported": [],
+  "windows": {
+   "0xa": {
+    "priority": 10,
+    "grid": {
+     "cols": 80,
+     "rows": 6,
+     "cw": 9.0,
+     "ch": 18.5,
+     "ox": 4.0,
+     "oy": 2.0,
+     "font": "Cascadia Mono",
+     "fontPx": 14
+    },
+    "lines": [
+     "left tiled terminal"
+    ]
+   },
+   "0xb": {
+    "priority": 1,
+    "grid": {
+     "cols": 80,
+     "rows": 6,
+     "cw": 9.0,
+     "ch": 18.5,
+     "ox": 4.0,
+     "oy": 2.0,
+     "font": "Cascadia Mono",
+     "fontPx": 14
+    },
+    "lines": [
+     "right tiled terminal"
+    ]
+   },
+   "0xd": {
+    "priority": 0,
+    "grid": {
+     "cols": 80,
+     "rows": 6,
+     "cw": 9.0,
+     "ch": 18.5,
+     "ox": 4.0,
+     "oy": 2.0,
+     "font": "Cascadia Mono",
+     "fontPx": 14
+    },
+    "lines": [
+     "floating under fullscreen"
+    ]
+   }
+  }
+ },
+ "cases": [
+  [
+   "scan"
+  ],
+  [
+   "geom",
+   "0xa"
+  ],
+  [
+   "geom",
+   "0xb"
+  ],
+  [
+   "geom",
+   "0xd"
+  ],
+  [
+   "monitor"
+  ]
+ ],
+ "repeat": 3
+}
