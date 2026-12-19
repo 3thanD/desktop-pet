@@ -16,6 +16,11 @@ if(DESKTOP_PET_BUILD_TESTS)
   find_package(Qt6 6.4 COMPONENTS Test)
 endif()
 
+# `cmake --install build --prefix X` puts DesktopPet and pet-helper in X/bin.
+# All QML/JS is compiled into DesktopPet's resources: nothing else to ship
+# except the Qt runtime (windeployqt). See app/README.md.
+set(DESKTOP_PET_INSTALL_BINDIR bin)
+
 # Everything that runs lands in one folder: DesktopPet next to pet-helper.
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
@@ -35,4 +40,7 @@ add_subdirectory(compat)
 add_subdirectory(app)
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/helper/CMakeLists.txt")
   add_subdirectory(helper)
+  if(TARGET pet-helper)
+    install(TARGETS pet-helper RUNTIME DESTINATION ${DESKTOP_PET_INSTALL_BINDIR})
+  endif()
 endif()

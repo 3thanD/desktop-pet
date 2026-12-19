@@ -438,7 +438,10 @@ void PanelWindow::applyState() {
         const bool first = !m_window->isVisible();
         if (first) m_window->show();
         // Overlay (the menu) above Top (pet, ball, patches); re-raise on map.
-        if (first || layer() == WlrLayer::Overlay) m_window->raise();
+        // (offscreen/minimal test platforms cannot raise and would warn)
+        static const bool canRaise = QGuiApplication::platformName() != QLatin1String("offscreen") &&
+                                     QGuiApplication::platformName() != QLatin1String("minimal");
+        if (canRaise && (first || layer() == WlrLayer::Overlay)) m_window->raise();
         if (keyboardFocus() == WlrKeyboardFocus::Exclusive && !m_window->isActive()) m_window->requestActivate();
         else if (first && keyboardFocus() == WlrKeyboardFocus::OnDemand) m_window->requestActivate();
         if (first) emit windowShown();

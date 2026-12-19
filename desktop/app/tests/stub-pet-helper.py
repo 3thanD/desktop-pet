@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Stub pet-helper for tests: canned JSON in the shapes of scripts/helper.py.
-Logs each call to $STUB_HELPER_LOG; $STUB_FULLSCREEN=1 reports a full-screen app;
+Logs each call to $STUB_HELPER_LOG. With $STUB_FULLSCREEN set, `monitor` has a
+"fullscreen" field: true while the file $HOME/fullscreen exists (else no field);
 $STUB_MONITOR overrides the monitor name."""
 import json, os, sys
 
@@ -14,7 +15,7 @@ cmd = args[0] if args else ""
 if cmd == "monitor":
     out = {"ok": True, "monitor": mon}
     if os.environ.get("STUB_FULLSCREEN") is not None:
-        out["fullscreen"] = os.environ.get("STUB_FULLSCREEN") == "1"
+        out["fullscreen"] = os.path.exists(os.path.join(os.environ.get("HOME", ""), "fullscreen"))
 elif cmd == "scan":
     out = {"ok": False, "reason": "unsupported-terminal", "monitor": mon, "terminals": ["notepad"]}
 elif cmd == "cursor":
