@@ -72,7 +72,9 @@ if(WIN32)
         target_sources(pet-helper PRIVATE win/pet-helper.manifest)
     endif()
 endif()
-install(TARGETS pet-helper RUNTIME DESTINATION .)
+if(NOT DESKTOP_PET_INSTALL_BINDIR)
+  install(TARGETS pet-helper RUNTIME DESTINATION bin)
+endif()
 
 # ---------------------------------------------------------------- tests
 option(PET_HELPER_TESTS "Build pet-helper tests" ON)

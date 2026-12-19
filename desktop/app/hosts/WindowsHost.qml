@@ -94,4 +94,18 @@ Item {
   }
 
   function reload() { rev++ }
+
+  // Terminal wording for PetCore's one-time letter-eating hint (see PetCore.showHint).
+  function letterHint(reason, terms) {
+    var seen = terms && terms.length ? terms[0] : "another terminal"
+    if (reason === "no-remote-control")
+      return { bubble: "I'm hungry for letters, but your terminal won't let me read it!",
+               body: "Letter-eating works in Windows Terminal, the classic console and WezTerm. "
+                   + "For WezTerm, make sure wezterm.exe is installed next to wezterm-gui.exe." }
+    if (reason === "unsupported-terminal")
+      return { bubble: "I can't read " + seen + " yet. Berries it is!",
+               body: "Letter-eating works in Windows Terminal, the classic console and WezTerm. "
+                   + "Other terminals get berries instead." }
+    return null
+  }
 }

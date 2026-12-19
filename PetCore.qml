@@ -590,15 +590,18 @@ Item {
     else if (reason === "unsupported-terminal")
       msg = "I can only nibble kitty terminals (I see " + (terms && terms.length ? terms[0] : "another terminal") + "). Berries it is!"
     if (!msg) return
+    var body = reason === "no-remote-control"
+        ? "Letter-eating needs kitty remote control. Run in a terminal:\n" + setup + "\nthen reopen your kitty windows."
+        : "Letter-eating works with kitty (and btop running in kitty). Other terminals get berries instead."
+    // Optional host override (the Windows host supplies its own terminal wording).
+    var alt = host && host.letterHint ? host.letterHint(reason, terms) : null
+    if (alt) { msg = alt.bubble || msg; body = alt.body || body }
     hintShown = true
     saveState()
     bubble(msg)
     bubbleTimer.interval = 12000
     bubbleTimer.restart()
-    notifyProc.command = ["notify-send", "-a", "Desktop Pet", petName + " wants to eat letters",
-      reason === "no-remote-control"
-        ? "Letter-eating needs kitty remote control. Run in a terminal:\n" + setup + "\nthen reopen your kitty windows."
-        : "Letter-eating works with kitty (and btop running in kitty). Other terminals get berries instead."]
+    notifyProc.command = ["notify-send", "-a", "Desktop Pet", petName + " wants to eat letters", body]
     notifyProc.running = true
   }
 
