@@ -1,0 +1,47 @@
+[
+  {
+    "username": "friend",
+    "hostname": "pc",
+    "pid": 4242,
+    "connection_elapsed": {
+      "secs": 226,
+      "nanos": 5
+    },
+    "idle_time": {
+      "secs": 0,
+      "nanos": 502667166
+    },
+    "workspace": "default",
+    "focused_pane_id": 2
+  },
+  {
+    "username": "friend",
+    "hostname": "pc",
+    "pid": 4343,
+    "connection_elapsed": {
+      "secs": 1,
+      "nanos": 5
+    },
+    "idle_time": {
+      "secs": 30,
+      "nanos": 0
+    },
+    "workspace": "default",
+    "focused_pane_id": 1
+  },
+  {
+    "username": "friend",
+    "hostname": "pc",
+    "pid": 4444,
+    "connection_elapsed": {
+      "secs": 1,
+      "nanos": 5
+    },
+    "idle_time": {
+      "secs": 0,
+      "nanos": 0
+    },
+    "workspace": "default",
+    "focused_pane_id": null
+  }
+]
