@@ -1,0 +1,69 @@
+{
+ "monitors": [
+  {
+   "name": "DP-1",
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "scale": 1.0,
+   "focused": true,
+   "workspace": "1",
+   "overlay_open": false
+  }
+ ],
+ "windows": [
+  {
+   "id": "0xa",
+   "app": "kitty",
+   "title": "t",
+   "pid": 100,
+   "x": 0,
+   "y": 0,
+   "w": 500,
+   "h": 500,
+   "workspace": "1",
+   "floating": true,
+   "fullscreen": false,
+   "focus_rank": 0
+  }
+ ],
+ "cursor": [
+  1,
+  2
+ ],
+ "terminals": {
+  "apps": [
+   "kitty"
+  ],
+  "known_unsupported": [],
+  "windows": {
+   "0xa": {
+    "grid": {
+     "cols": 40,
+     "rows": 6,
+     "cw": 9.0,
+     "ch": 18.5,
+     "ox": 4.0,
+     "oy": 2.0,
+     "font": "Cascadia Mono",
+     "fontPx": 14
+    },
+    "lines": [
+     "w0000 w0001 w0002 w0003 w0004 w0005 w0006 w0007 w0008 w0009 w0010 w0011 ",
+     "w0100 w0101 w0102 w0103 w0104 w0105 w0106 w0107 w0108 w0109 w0110 w0111 ",
+     "w0200 w0201 w0202 w0203 w0204 w0205 w0206 w0207 w0208 w0209 w0210 w0211 ",
+     "w0300 w0301 w0302 w0303 w0304 w0305 w0306 w0307 w0308 w0309 w0310 w0311 ",
+     "w0400 w0401 w0402 w0403 w0404 w0405 w0406 w0407 w0408 w0409 w0410 w0411 ",
+     "w0500 w0501 w0502 w0503 w0504 w0505 w0506 w0507 w0508 w0509 w0510 w0511 "
+    ]
+   }
+  }
+ },
+ "cases": [
+  [
+   "scan"
+  ]
+ ],
+ "repeat": 5
+}

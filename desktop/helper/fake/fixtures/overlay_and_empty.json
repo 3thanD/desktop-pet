@@ -1,0 +1,74 @@
+{
+ "monitors": [
+  {
+   "name": "HDMI-A-1",
+   "x": -1920,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "scale": 1.0,
+   "focused": true,
+   "workspace": "7",
+   "overlay_open": true
+  }
+ ],
+ "windows": [
+  {
+   "id": "0xa",
+   "app": "kitty",
+   "title": "t",
+   "pid": 100,
+   "x": -1900,
+   "y": 10,
+   "w": 500,
+   "h": 500,
+   "workspace": "7",
+   "floating": true,
+   "fullscreen": false,
+   "focus_rank": 0
+  }
+ ],
+ "cursor": [
+  -1000,
+  500
+ ],
+ "terminals": {
+  "apps": [
+   "kitty"
+  ],
+  "known_unsupported": [],
+  "windows": {
+   "0xa": {
+    "grid": {
+     "cols": 80,
+     "rows": 6,
+     "cw": 9.0,
+     "ch": 18.5,
+     "ox": 4.0,
+     "oy": 2.0,
+     "font": "Cascadia Mono",
+     "fontPx": 14
+    },
+    "lines": [
+     "a b c",
+     "- -- ---"
+    ]
+   }
+  }
+ },
+ "cases": [
+  [
+   "scan"
+  ],
+  [
+   "geom",
+   "0xa"
+  ],
+  [
+   "cursor"
+  ],
+  [
+   "monitor"
+  ]
+ ]
+}

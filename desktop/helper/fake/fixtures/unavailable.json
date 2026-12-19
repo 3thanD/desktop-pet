@@ -1,0 +1,20 @@
+{
+ "available": false,
+ "monitors": [],
+ "windows": [],
+ "cases": [
+  [
+   "scan"
+  ],
+  [
+   "geom",
+   "0x1"
+  ],
+  [
+   "monitor"
+  ],
+  [
+   "cursor"
+  ]
+ ]
+}
