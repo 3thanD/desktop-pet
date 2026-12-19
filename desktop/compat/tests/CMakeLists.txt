@@ -1,0 +1,15 @@
+qt_add_executable(tst_compat tst_compat.cpp)
+target_link_libraries(tst_compat PRIVATE quickshell_compat Qt6::Test)
+target_compile_definitions(tst_compat PRIVATE DESKTOP_PET_REPO_ROOT="${DESKTOP_PET_REPO_ROOT}")
+
+set(_stub "${CMAKE_CURRENT_SOURCE_DIR}/../../app/tests/stub-pet-helper.py")
+if(NOT WIN32)  # the stub helper is a Python script
+foreach(_backend default software)
+  add_test(NAME compat_${_backend} COMMAND tst_compat)
+  set(_env "QT_QPA_PLATFORM=offscreen" "DESKTOP_PET_HELPER=${_stub}")
+  if(_backend STREQUAL "software")
+    list(APPEND _env "QT_QUICK_BACKEND=software")
+  endif()
+  set_tests_properties(compat_${_backend} PROPERTIES ENVIRONMENT "${_env}" TIMEOUT 120)
+endforeach()
+endif()

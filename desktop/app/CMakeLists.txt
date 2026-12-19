@@ -32,7 +32,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/hosts/WindowsHost.qml")
                    FILES ${PET_HOST_FILES})
 endif()
 
-install(TARGETS DesktopPet RUNTIME DESTINATION .)
+install(TARGETS DesktopPet RUNTIME DESTINATION ${DESKTOP_PET_INSTALL_BINDIR})
 
 if(DESKTOP_PET_BUILD_TESTS)
   add_subdirectory(tests)
