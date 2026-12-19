@@ -5,6 +5,11 @@ if(NOT Qt6Test_FOUND)
 endif()
 enable_testing()
 
+# The tests use POSIX shell scripts as a fake `claude` and file:// URLs; Linux/macOS only.
+if(WIN32)
+  return()
+endif()
+
 add_executable(tst_features tst_features.cpp)
 set_target_properties(tst_features PROPERTIES AUTOMOC ON)
 target_link_libraries(tst_features PRIVATE pet_features Qt6::Test)
