@@ -27,15 +27,16 @@ There are two ways to get a build. Both contain the same files.
    [Releases page](https://github.com/3thanD/desktop-pet/releases) and pick the newest
    *Windows preview* entry. Releases are only published by hand after a build passed its checks.
 2. **Latest build from CI** (needs a free GitHub account): open
-   [Actions → Windows build](https://github.com/3thanD/desktop-pet/actions/workflows/windows.yml),
-   click the newest green run, and download from *Artifacts* at the bottom.
+   [Windows builds of the `windows-port` branch](https://github.com/3thanD/desktop-pet/actions/workflows/windows.yml?query=branch%3Awindows-port),
+   click the newest green run, and download from *Artifacts* at the bottom. Only use runs from
+   the `windows-port` branch: runs from other branches or pull requests are not reviewed builds.
 
 Each build offers:
 
 | File | What it is |
 | --- | --- |
 | `DesktopPet-windows-x64-<commit>-setup.exe` | Installer. Per-user, no admin prompt. Recommended. |
-| `DesktopPet-windows-x64-<commit>.zip` | Portable: unzip anywhere, run `DesktopPet.exe`. Nothing is registered. |
+| `DesktopPet-windows-x64-<commit>.zip` | Portable: unzip anywhere, run `DesktopPet.exe`. Nothing is registered unless you tick *Launch at login* in the tray (untick it before deleting the folder). |
 | `SHA256SUMS.txt` | Checksums of the two files above. |
 
 `<commit>` is the short Git commit the build came from, so you (and bug reports) can tell
@@ -102,7 +103,7 @@ An egg appears on your desktop. Give it a minute.
   .\DesktopPet.exe evolveSet 3 cyber   # testing only: force stage 1-4 (classic|cyber|chonk)
   ```
 
-  If the pet isn't running, any command except `status` starts it first.
+  If the pet isn't running, any command except `status`, `ping`, `off`, `hide` and `quit` starts it first.
 
 Preferences live in `%USERPROFILE%\.config\desktop-pet\config.json` (the menu edits it for you);
 the same keys as on Linux apply.
@@ -115,11 +116,11 @@ the same keys as on Linux apply.
 | Right-click menu, stats, naming, feed, fetch, heal | Yes |
 | Multiple monitors and display scaling | Yes (please test: mixed scaling is the riskiest part) |
 | Hiding while a game or video is full-screen | Yes |
-| **Eating letters from your terminal** | **Only in [WezTerm](https://wezfurlong.org/wezterm/)** for now. Windows Terminal support may come later. In other windows the pet just visits. |
+| **Eating letters from your terminal** | **Windows Terminal, the classic console (cmd/PowerShell windows) and [WezTerm](https://wezfurlong.org/wezterm/).** Windows Terminal and the console are read through Windows' accessibility interface (UI Automation), read-only. This is the least-tested part of the preview: patches may land slightly off; please report it. Other terminals get berries. To turn terminal reading off completely, set the user environment variable `PET_DISABLE_UIA=1` (WezTerm still works) or untick *eat* in the menu. |
 | Dragon fire turning text red | Same terminal requirement as letter-eating |
 | **Goblin "heist"** | **Visual only.** The goblin pretends to grab a taskbar icon; your real taskbar, pinned apps and settings are never touched. |
 | Theme colours | Built-in palette that should follow Windows light/dark mode (please test); no Omarchy themes on Windows |
-| **The brain** (in-character lines) | Optional. Needs [Claude Code](https://claude.com/claude-code) installed **and logged in** (`claude` works in a terminal). Without it the pet uses canned lines. |
+| **The brain** (in-character lines) | **Off by default on Windows.** Turn it on in the right-click menu. Needs [Claude Code](https://claude.com/claude-code) installed **and logged in**; it uses your own Claude quota (at most 8 short calls an hour). With it off the pet uses canned lines. |
 | Build buddy (reacts to failed/passing commands) | Experimental: needs the PowerShell hook, if included in your build (see release notes) |
 | Code signing, auto-update, macOS | Not in the preview |
 
@@ -141,6 +142,7 @@ To remove the save data by hand, delete the two folders listed below.
 | Settings (`config.json`) | `%USERPROFILE%\.config\desktop-pet` |
 | Your pet's life (`state.json`, rolling `state.json.bak`) | `%USERPROFILE%\.local\state\desktop-pet` |
 | Temporary runtime files (IPC, build-buddy events) | `%LOCALAPPDATA%\desktop-pet\run` |
+| Brain history (`memory.json`: recent pet events and lines the pet said) | `%USERPROFILE%\.local\state\desktop-pet` |
 | "Start with Windows" (only if you ticked it) | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` → `DesktopPet` |
 
 The odd-looking `.config` / `.local` folders are deliberate: they keep the Windows port
@@ -154,12 +156,16 @@ needs administrator rights.
 - The **only** thing that can use the network is the optional local `claude` CLI (Claude Code)
   for the brain, which you install and log in to yourself. It runs with **all tools disabled**,
   rate-limited, and its reply is shown as text only, never executed. It is sent the pet's
-  name/type/stage/stats/mood, the time of day and recent pet events; **not** window titles,
-  clipboard or terminal contents (beyond the few letters the pet ate). Turn it off in the menu
-  (brain off = zero Claude calls).
+  name/type/stage/stats/mood, the time of day and recent pet events (kept locally in
+  `memory.json`), including the few letters the pet ate. It is **not** sent the clipboard or
+  your terminal's contents. Window titles are sent **only** if you switch on the menu's
+  *share title* option, which sends the focused window's app name and title. The brain is off
+  by default; when it is off, zero Claude calls are made.
 - To decide where to walk and what to eat, the helper reads the positions of your monitors and
   windows and the names of the programs that own them (for example `wezterm-gui`), locally, in
-  memory. That information is not saved or sent anywhere.
+  memory. When the pet goes to eat, it reads the **visible text** of the chosen terminal window
+  (Windows Terminal, console or WezTerm) to find letters. That text is not saved or sent; only
+  the handful of letters it eats are noted in `memory.json`.
 - **Build buddy** (if you install its hook) records only the **command name**, its **exit code**
   and **duration**, never arguments, paths or output, in the temporary runtime folder above.
 - Everything is open source in this repository; the Windows build is produced by the public

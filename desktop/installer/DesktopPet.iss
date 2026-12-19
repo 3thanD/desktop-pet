@@ -81,12 +81,16 @@ Name: "{userprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{ap
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "DesktopPet"; ValueData: """{app}\{#AppExe}"""; Flags: uninsdeletevalue; Tasks: startup
+; the tray's "Launch at login" writes the same value: always remove it on uninstall
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "DesktopPet"; ValueType: none; Flags: uninsdeletevalue
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Start Desktop Pet now"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
-; stop the pet and its helper so their files can be removed
+; ask the pet to save and quit first, then make sure it and its helper are gone
+Filename: "{app}\{#AppExe}"; Parameters: "quit"; Flags: runhidden waituntilterminated; RunOnceId: "QuitPet"
+Filename: "{sys}\ping.exe"; Parameters: "-n 3 127.0.0.1"; Flags: runhidden; RunOnceId: "WaitPet"
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /T /IM {#AppExe}"; Flags: runhidden; RunOnceId: "StopPet"
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM pet-helper.exe"; Flags: runhidden; RunOnceId: "StopHelper"
 

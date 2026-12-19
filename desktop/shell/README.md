@@ -19,7 +19,7 @@ Add-Content $PROFILE '. "$env:LOCALAPPDATA\desktop-pet\desktop-pet-buddy.ps1"'
 
 Open a new PowerShell window. If you use starship or oh-my-posh, keep the
 desktop-pet line *after* their init line. If PowerShell says scripts are disabled,
-either run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` or skip the buddy.
+skip the buddy: it is optional. (Changing your execution policy would make it work, but that is a Windows security setting, so only do it if you already understand the trade-off.)
 Works in Windows PowerShell 5.1 and PowerShell 7 (Windows Terminal, WezTerm, VS Code).
 
 ## Uninstall

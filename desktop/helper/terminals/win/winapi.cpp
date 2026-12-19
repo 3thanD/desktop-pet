@@ -168,6 +168,15 @@ UiaSnapshot uiaSnapshot(std::uintptr_t hwndValue)
         snap.error = "no-uia";
         return snap;
     }
+    // Short UIA timeouts so a hung terminal fails fast instead of blocking for ~20 s per call.
+    {
+        IUIAutomation2 *uia2 = nullptr;
+        if (SUCCEEDED(uia->QueryInterface(__uuidof(IUIAutomation2), reinterpret_cast<void **>(&uia2))) && uia2) {
+            uia2->put_ConnectionTimeout(1500);
+            uia2->put_TransactionTimeout(1500);
+            uia2->Release();
+        }
+    }
     Com<IUIAutomationElement> root;
     if (FAILED(uia->ElementFromHandle(hwnd, root.put())) || !root) {
         snap.error = "no-element";

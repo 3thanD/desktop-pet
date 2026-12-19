@@ -97,6 +97,18 @@ int main(int argc, char *argv[]) {
     QJsonObject reply;
     if (IpcClient::call(ipcServerName(), QStringLiteral("on"), {}, &reply, 1500)) return 0;
 
+    // First run on Windows: the optional brain uses the friend's own Claude Code quota,
+    // so it starts OFF. PetCore merges this partial config with its defaults; the
+    // right-click menu turns it on.
+    {
+        const QString cfgDir = QDir::homePath() + QStringLiteral("/.config/desktop-pet");
+        const QString cfgPath = cfgDir + QStringLiteral("/config.json");
+        if (!QFile::exists(cfgPath) && QDir().mkpath(cfgDir)) {
+            QFile f(cfgPath);
+            if (f.open(QIODevice::WriteOnly | QIODevice::NewOnly)) f.write("{\n  \"brain\": false\n}\n");
+        }
+    }
+
     QuickshellCompat::registerTypes();
     PetApp petApp;
     QString err;
