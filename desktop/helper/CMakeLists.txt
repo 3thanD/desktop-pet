@@ -83,8 +83,9 @@ if(PET_HELPER_TESTS)
     target_link_libraries(test_qt_screen_model PRIVATE pet_helper_core)
     add_test(NAME pet_helper_qt_screen_model COMMAND test_qt_screen_model)
 
+    # The parity test imports the Linux helper.py (POSIX-only), so it runs on the Linux CI job only.
     find_package(Python3 COMPONENTS Interpreter QUIET)
-    if(Python3_Interpreter_FOUND)
+    if(Python3_Interpreter_FOUND AND NOT WIN32)
         add_test(NAME pet_helper_parity
             COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/fake/tests/test_helper_parity.py
                     $<TARGET_FILE:pet-helper>
