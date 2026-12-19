@@ -1,0 +1,80 @@
+[
+  {
+    "window_id": 0,
+    "tab_id": 0,
+    "pane_id": 0,
+    "workspace": "default",
+    "size": {
+      "rows": 24,
+      "cols": 80,
+      "pixel_width": 720,
+      "pixel_height": 480,
+      "dpi": 96
+    },
+    "title": "pwsh",
+    "cwd": "file:///C:/Users/friend/",
+    "cursor_x": 2,
+    "cursor_y": 23,
+    "cursor_shape": "Default",
+    "cursor_visibility": "Visible",
+    "left_col": 0,
+    "top_row": 0,
+    "tab_title": "",
+    "window_title": "pwsh",
+    "is_active": true,
+    "is_zoomed": false,
+    "tty_name": null
+  },
+  {
+    "window_id": 1,
+    "tab_id": 1,
+    "pane_id": 1,
+    "workspace": "default",
+    "size": {
+      "rows": 30,
+      "cols": 100,
+      "pixel_width": 900,
+      "pixel_height": 600,
+      "dpi": 96
+    },
+    "title": "btop",
+    "cwd": "file:///C:/Users/friend/",
+    "cursor_x": 2,
+    "cursor_y": 29,
+    "cursor_shape": "Default",
+    "cursor_visibility": "Visible",
+    "left_col": 0,
+    "top_row": 0,
+    "tab_title": "",
+    "window_title": "[2/2] vim notes.txt",
+    "is_active": true,
+    "is_zoomed": false,
+    "tty_name": null
+  },
+  {
+    "window_id": 1,
+    "tab_id": 2,
+    "pane_id": 2,
+    "workspace": "default",
+    "size": {
+      "rows": 30,
+      "cols": 100,
+      "pixel_width": 900,
+      "pixel_height": 600,
+      "dpi": 96
+    },
+    "title": "vim notes.txt",
+    "cwd": "file:///C:/Users/friend/",
+    "cursor_x": 2,
+    "cursor_y": 29,
+    "cursor_shape": "Default",
+    "cursor_visibility": "Visible",
+    "left_col": 0,
+    "top_row": 0,
+    "tab_title": "",
+    "window_title": "[2/2] vim notes.txt",
+    "is_active": true,
+    "is_zoomed": false,
+    "tty_name": null
+  }
+]

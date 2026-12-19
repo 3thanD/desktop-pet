@@ -1,0 +1,36 @@
+{
+  "className": "ConsoleWindowClass",
+  "text": "Microsoft Windows [Version 10.0.19045]\r\n(c) Microsoft Corporation.\r\n\r\nC:\\>",
+  "lines": [
+    [
+      1,
+      31,
+      312,
+      16
+    ],
+    [
+      1,
+      47,
+      208,
+      16
+    ],
+    [
+      1,
+      63,
+      0,
+      16
+    ],
+    [
+      1,
+      79,
+      32,
+      16
+    ]
+  ],
+  "element": [
+    1,
+    31,
+    961,
+    511
+  ]
+}
