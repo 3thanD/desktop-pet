@@ -19,6 +19,12 @@
 #include <cmath>
 
 #ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
 #include <windows.h>
 #endif
 
@@ -417,7 +423,11 @@ std::optional<QString> askClaude(const QString &system, const QString &prompt)
         QString node = dir + QStringLiteral("/node.exe");
         if (!QFileInfo::exists(node))
             node = QStandardPaths::findExecutable(QStringLiteral("node"));
-        if (QFileInfo::exists(cli) && !node.isEmpty()) {
+        const QString nativeExe = dir + QStringLiteral("/node_modules/@anthropic-ai/claude-code/bin/claude.exe");
+        if (QFileInfo::exists(nativeExe)) {   // packages that ship a native binary behind the shim
+            proc.setProgram(nativeExe);
+            proc.setArguments(claudeArgs(system, prompt));
+        } else if (QFileInfo::exists(cli) && !node.isEmpty()) {
             proc.setProgram(node);
             proc.setArguments(QStringList{cli} + claudeArgs(system, prompt));
         } else {
