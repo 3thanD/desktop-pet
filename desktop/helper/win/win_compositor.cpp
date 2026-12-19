@@ -9,6 +9,9 @@
 #include <QFileInfo>
 #include <QHash>
 #include <QtGlobal>
+#include <algorithm>
+#include <iterator>
+#include <string>
 
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -141,7 +144,14 @@ bool isCandidate(HWND h)
 {
     if (!IsWindowVisible(h) || IsIconic(h))
         return false;
-    if (GetWindowLongW(h, GWL_EXSTYLE) & WS_EX_TOOLWINDOW)   // also skips the pet itself (Qt::Tool)
+    const LONG ex = GetWindowLongW(h, GWL_EXSTYLE);
+    if (ex & WS_EX_TOOLWINDOW)   // also skips the pet itself (Qt::Tool)
+        return false;
+    // Click-through overlays (e.g. GPU/game overlays spanning the screen) and
+    // non-activatable helper surfaces are not windows a user sees as covering anything.
+    if (ex & WS_EX_TRANSPARENT)
+        return false;
+    if ((ex & WS_EX_NOACTIVATE) && !(ex & WS_EX_APPWINDOW))
         return false;
     if (GetWindowTextLengthW(h) <= 0)
         return false;
