@@ -1,0 +1,45 @@
+{
+ "monitors": [],
+ "windows": [
+  {
+   "id": "0xa",
+   "app": "kitty",
+   "title": "t",
+   "pid": 100,
+   "x": 0,
+   "y": 0,
+   "w": 10,
+   "h": 10,
+   "workspace": "1",
+   "floating": true,
+   "fullscreen": false,
+   "focus_rank": 0
+  }
+ ],
+ "cursor": [
+  5,
+  5
+ ],
+ "terminals": {
+  "apps": [
+   "kitty"
+  ],
+  "known_unsupported": [],
+  "windows": {}
+ },
+ "cases": [
+  [
+   "scan"
+  ],
+  [
+   "geom",
+   "0xa"
+  ],
+  [
+   "monitor"
+  ],
+  [
+   "cursor"
+  ]
+ ]
+}
