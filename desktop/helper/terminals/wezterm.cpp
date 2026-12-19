@@ -100,6 +100,7 @@ std::variant<GridInfo, QString> WezTermAdapter::gridInfo(const Window &w, double
 
     // Talk to the GUI process that owns this window. This also sidesteps wezterm's
     // Windows GUI discovery bug (wezterm#4456).
+    // Every call passes --no-auto-start so a scan can never spawn wezterm-mux-server.
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.remove(QStringLiteral("WEZTERM_PANE"));
     const QString sock = runtimeDir() + QStringLiteral("/gui-sock-") + QString::number(w.pid);
@@ -107,7 +108,7 @@ std::variant<GridInfo, QString> WezTermAdapter::gridInfo(const Window &w, double
     if (haveSock)
         env.insert(QStringLiteral("WEZTERM_UNIX_SOCKET"), QDir::toNativeSeparators(sock));
 
-    const QStringList listArgs = {QStringLiteral("cli"), QStringLiteral("list"), QStringLiteral("--format"), QStringLiteral("json")};
+    const QStringList listArgs = {QStringLiteral("cli"), QStringLiteral("--no-auto-start"), QStringLiteral("list"), QStringLiteral("--format"), QStringLiteral("json")};
     RunResult r = runProgram(exe, listArgs, env);
     if (r.code != 0 && haveSock) {
         env.remove(QStringLiteral("WEZTERM_UNIX_SOCKET"));
@@ -121,7 +122,7 @@ std::variant<GridInfo, QString> WezTermAdapter::gridInfo(const Window &w, double
         return QStringLiteral("no-remote-control");
 
     const WezSelection sel = selectWezPane(panes, w.title, [&]() -> std::optional<int> {
-        const RunResult c = runProgram(exe, {QStringLiteral("cli"), QStringLiteral("list-clients"),
+        const RunResult c = runProgram(exe, {QStringLiteral("cli"), QStringLiteral("--no-auto-start"), QStringLiteral("list-clients"),
                                              QStringLiteral("--format"), QStringLiteral("json")}, env);
         return c.code == 0 ? parseFocusedPane(c.out) : std::nullopt;
     });
@@ -157,7 +158,7 @@ std::optional<QStringList> WezTermAdapter::readCells(const Window &w, const Grid
     const auto it = handles_.constFind(w.id);
     if (it == handles_.constEnd())
         return std::nullopt;
-    const RunResult r = runProgram(it->exe, {QStringLiteral("cli"), QStringLiteral("get-text"),
+    const RunResult r = runProgram(it->exe, {QStringLiteral("cli"), QStringLiteral("--no-auto-start"), QStringLiteral("get-text"),
                                              QStringLiteral("--pane-id"), QString::number(it->paneId)}, it->env);
     if (r.code != 0)
         return std::nullopt;

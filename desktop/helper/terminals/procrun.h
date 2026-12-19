@@ -11,6 +11,6 @@ struct RunResult { int code = -1; QByteArray out; };
 
 RunResult runProgram(const QString &program, const QStringList &args,
                      const QProcessEnvironment &env = QProcessEnvironment::systemEnvironment(),
-                     int timeoutMs = 4000);
+                     int timeoutMs = 2500);
 
 } // namespace petterm
