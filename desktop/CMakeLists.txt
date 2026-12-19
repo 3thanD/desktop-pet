@@ -1,0 +1,38 @@
+# Desktop Pet for Windows (and a Linux build of the same app, used for tests).
+#   cmake -S desktop -B build -G Ninja && cmake --build build && ctest --test-dir build
+# Outputs: build/bin/DesktopPet(.exe) and build/bin/pet-helper(.exe) side by side.
+cmake_minimum_required(VERSION 3.21)
+project(DesktopPet VERSION 0.2.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_AUTOMOC ON)
+
+option(DESKTOP_PET_BUILD_TESTS "Build the ctest suites" ON)
+
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick Widgets Network)
+if(DESKTOP_PET_BUILD_TESTS)
+  find_package(Qt6 6.4 COMPONENTS Test)
+endif()
+
+# Everything that runs lands in one folder: DesktopPet next to pet-helper.
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+
+# Repository root: the shared PetCore.qml & co. live there.
+get_filename_component(DESKTOP_PET_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
+
+if(MSVC)
+  add_compile_options(/W3 /utf-8 /permissive-)
+  add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
+endif()
+
+if(DESKTOP_PET_BUILD_TESTS)
+  enable_testing()
+endif()
+
+add_subdirectory(compat)
+add_subdirectory(app)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/helper/CMakeLists.txt")
+  add_subdirectory(helper)
+endif()
