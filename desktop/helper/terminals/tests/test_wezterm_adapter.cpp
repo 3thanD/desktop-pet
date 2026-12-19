@@ -1,6 +1,8 @@
 // End-to-end check of WezTermAdapter on Linux with a fake `wezterm` CLI.
 #include "terminal.h"
 #include "wezterm.h"
+#include "debug.h"
+#include <QJsonArray>
 #include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
@@ -76,6 +78,18 @@ private slots:
                  qPrintable(calls));
         QVERIFY(calls.contains(QStringLiteral("cli get-text --pane-id 0")));
         QVERIFY(!calls.contains(QStringLiteral("list-clients")));
+    }
+    void diagnostics()
+    {
+        setList("wez_list_single.json");
+        Window w; w.id = QStringLiteral("0x13"); w.app = QStringLiteral("wezterm-gui"); w.title = QStringLiteral("pwsh");
+        w.pid = 4242; w.w = 742; w.h = 535;
+        const QJsonObject o = petterm::describeTerminal(w, 1.0);
+        QCOMPARE(o.value(QStringLiteral("terminal")).toString(), QStringLiteral("wezterm"));
+        QCOMPARE(o.value(QStringLiteral("cols")).toInt(), 80);
+        QCOMPARE(o.value(QStringLiteral("firstRows")).toArray().at(0).toString(), QStringLiteral("pane 0 says hello world"));
+        Window a; a.app = QStringLiteral("alacritty");
+        QCOMPARE(petterm::describeTerminal(a, 1.0).value(QStringLiteral("error")).toString(), QStringLiteral("unsupported-terminal"));
     }
     void calibrationNudges()
     {

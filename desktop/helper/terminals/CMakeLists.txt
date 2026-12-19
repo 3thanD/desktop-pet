@@ -19,6 +19,7 @@ add_library(pet_terminals STATIC
     wezterm.h wezterm.cpp
     uia_logic.h uia_logic.cpp
     uia.h uia.cpp
+    debug.h debug.cpp
 )
 target_include_directories(pet_terminals PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(pet_terminals PUBLIC Qt6::Core)
