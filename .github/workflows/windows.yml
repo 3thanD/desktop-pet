@@ -149,6 +149,8 @@ jobs:
           $crt = Get-ChildItem "$env:VCToolsRedistDir\x64" -Directory -Filter 'Microsoft.VC*.CRT' | Select-Object -First 1
           if (-not $crt) { throw "MSVC CRT redist folder not found under $env:VCToolsRedistDir" }
           Copy-Item "$($crt.FullName)\*.dll" $bin
+          Write-Output "Shipped files:"
+          Get-ChildItem $bin -Recurse -File | ForEach-Object { "  {0,10:N0}  {1}" -f $_.Length, $_.FullName.Substring($bin.Length + 1) }
           Get-ChildItem $stage -Recurse -File | Measure-Object Length -Sum | ForEach-Object { "Staged {0} files, {1:N1} MB" -f $_.Count, ($_.Sum / 1MB) }
 
       - name: Smoke test the deployed helper
@@ -173,7 +175,7 @@ jobs:
           }
           if (-not $iscc) { throw "ISCC.exe not found" }
           "ISCC=$iscc" >> $env:GITHUB_ENV
-          (Get-Item $iscc).VersionInfo.ProductVersion
+          Write-Output "Inno Setup $((Get-Item $iscc).VersionInfo.FileVersion) at $iscc"
 
       - name: Check installer script compiles (no build yet)
         if: steps.detect.outputs.present != 'true'
@@ -207,6 +209,44 @@ jobs:
           } | Set-Content -Encoding ascii SHA256SUMS.txt
           Get-Content SHA256SUMS.txt
           Pop-Location
+
+      - name: Installer round-trip test (silent install, upgrade, uninstall)
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          $setup = "dist/DesktopPet-windows-x64-${{ steps.meta.outputs.shortsha }}-setup.exe"
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\DesktopPet'
+          $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          $lnk = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Desktop Pet.lnk'
+          function Check($ok, $what) { if (-not $ok) { throw "FAIL: $what" } else { Write-Output "ok: $what" } }
+
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=startup', '/LOG=install.log' -Wait -PassThru
+          Check ($p.ExitCode -eq 0) "installer exit code 0 (got $($p.ExitCode))"
+          Check (Test-Path "$app\DesktopPet.exe") "DesktopPet.exe installed to $app"
+          Check (Test-Path "$app\pet-helper.exe") "pet-helper.exe next to it"
+          Check (Test-Path $lnk) "Start Menu shortcut"
+          Check ($null -ne (Get-ItemProperty $run -Name DesktopPet -ErrorAction SilentlyContinue)) "start-with-Windows Run value when the task is chosen"
+          Check (-not (Test-Path "${env:ProgramFiles}\DesktopPet")) "nothing in Program Files"
+
+          # upgrade in place without the startup task keeps working
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=', '/LOG=upgrade.log' -Wait -PassThru
+          Check ($p.ExitCode -eq 0) "re-install over existing install"
+
+          # fake save data: a silent uninstall must keep it
+          $cfg = Join-Path $env:USERPROFILE '.config\desktop-pet'
+          $st = Join-Path $env:USERPROFILE '.local\state\desktop-pet'
+          New-Item -ItemType Directory -Force $cfg, $st | Out-Null
+          Set-Content "$cfg\config.json" '{}'; Set-Content "$st\state.json" '{}'
+          $unins = Get-ChildItem $app -Filter 'unins*.exe' | Select-Object -First 1
+          Check ($null -ne $unins) "uninstaller present"
+          $p = Start-Process $unins.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+          # the uninstaller re-launches itself from %TEMP%; wait for that copy to finish
+          for ($i = 0; $i -lt 60 -and (Test-Path "$app\DesktopPet.exe"); $i++) { Start-Sleep 1 }
+          Start-Sleep 3
+          Check (-not (Test-Path "$app\DesktopPet.exe")) "program files removed"
+          Check (-not (Test-Path $lnk)) "Start Menu shortcut removed"
+          Check ($null -eq (Get-ItemProperty $run -Name DesktopPet -ErrorAction SilentlyContinue)) "Run value removed"
+          Check ((Test-Path "$cfg\config.json") -and (Test-Path "$st\state.json")) "save data kept on silent uninstall"
+          Remove-Item -Recurse -Force $cfg, $st
 
       - name: Upload zip
         if: steps.detect.outputs.present == 'true'
