@@ -6,6 +6,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QProcessEnvironment>
+#include <QTimer>
 #include <QSaveFile>
 #include <QCursor>
 #include <QGuiApplication>
@@ -235,6 +236,15 @@ void QsCompatProcess::start() {
         proc->deleteLater();
         finish(127, 1, {}, {});
     });
+    if (m_isHelper) {
+        // A hung terminal (UI Automation) must not stall the pet: give up after 15 s.
+        QTimer::singleShot(15000, proc, [proc] {
+            if (proc->state() != QProcess::NotRunning) {
+                qCInfo(lcCompat) << "pet-helper timed out, killing it";
+                proc->kill();
+            }
+        });
+    }
     proc->start();
 }
 
