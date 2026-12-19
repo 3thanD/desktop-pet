@@ -1,6 +1,6 @@
 // Platform-independent model of how Qt's Windows platform plugin names and orders
 // screens and maps native (physical) pixels to Qt's logical desktop. Pure functions,
-// unit-tested on Linux (tests/test_qt_screen_model.cpp); used by win_compositor.cpp.
+// unit-tested on Linux (fake/tests/test_qt_screen_model.cpp); used by win_compositor.cpp.
 //
 // Sources (qtbase): src/plugins/platforms/windows/qwindowsscreen.cpp (monitorData,
 // monitorEnumCallback, QWindowsScreen::name) and src/gui/kernel/qhighdpiscaling.cpp /

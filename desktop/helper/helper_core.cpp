@@ -1,5 +1,5 @@
 // Faithful port of scripts/helper.py (scan, geom, monitor, cursor). Keep the two in sync:
-// tests/test_helper_parity.py runs both on the same fixtures and diffs the JSON.
+// fake/tests/test_helper_parity.py runs both on the same fixtures and diffs the JSON.
 #include "helper_core.h"
 #include "compositor_ext.h"
 #include "terminals/terminal.h"

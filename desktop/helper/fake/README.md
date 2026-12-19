@@ -3,7 +3,7 @@
 `PET_FAKE_COMPOSITOR=/path/fixture.json pet-helper <cmd>` replaces the platform adapter
 with one that reads the fixture (any OS). Field names match the Python adapter dicts in
 `scripts/adapters/__init__.py`, so the same fixture drives helper.py in
-`tests/test_helper_parity.py`.
+`fake/tests/test_helper_parity.py`.
 
 ```jsonc
 {
