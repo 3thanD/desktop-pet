@@ -1,0 +1,277 @@
+#include "petapp.h"
+#include "ipc.h"
+#include "win_native.h"
+
+#include "compathost.h"
+#include "quickshell.h"
+#include "io.h"
+
+#include <QAction>
+#include <QApplication>
+#include <QDir>
+#include <QIcon>
+#include <QJsonDocument>
+#include <QMenu>
+#include <QPainter>
+#include <QProcess>
+#include <QQuickWindow>
+#include <QSettings>
+#include <QSystemTrayIcon>
+
+static const char kTarget[] = "desktoppet";
+
+// ================================================================== FullscreenWatcher
+
+FullscreenWatcher::FullscreenWatcher(QObject *parent) : QObject(parent) {
+    m_source = qEnvironmentVariable("DESKTOP_PET_FULLSCREEN");
+    if (m_source.isEmpty()) {
+#ifdef Q_OS_WIN
+        m_source = QStringLiteral("native");
+#else
+        m_source = QStringLiteral("helper");
+#endif
+    }
+    bool ok = false;
+    int ms = qEnvironmentVariableIntValue("DESKTOP_PET_FULLSCREEN_MS", &ok);
+    m_timer.setInterval(ok && ms > 0 ? ms : 2000);
+    m_timer.setTimerType(Qt::CoarseTimer);
+    connect(&m_timer, &QTimer::timeout, this, &FullscreenWatcher::poll);
+}
+
+void FullscreenWatcher::start() {
+    if (m_source == QLatin1String("off")) return;
+    m_timer.start();
+}
+
+void FullscreenWatcher::poll() {
+    if (m_source == QLatin1String("native")) {
+        void *pet = nullptr;
+        for (PanelWindow *w : CompatHost::instance()->windows())
+            if (w->layerNamespace() == QLatin1String("desktop-pet") && w->window() && w->window()->handle())
+                pet = reinterpret_cast<void *>(w->window()->winId());
+        // native compares monitors itself; "" = matches the pet's monitor
+        emit result(winnative::foregroundFullscreen(pet), QString());
+        return;
+    }
+    if (m_source != QLatin1String("helper") || m_proc) return;
+    const QString helper = CompatHost::instance()->helperPath();
+    if (helper.isEmpty()) return;
+    auto *p = new QProcess(this);
+    m_proc = p;
+#ifdef Q_OS_WIN
+    p->setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *a) { a->flags |= 0x08000000; });
+#endif
+    connect(p, &QProcess::finished, this, [this, p](int, QProcess::ExitStatus) {
+        const QJsonObject o = QJsonDocument::fromJson(QsCompatProcess::fixMonitorName(p->readAllStandardOutput())).object();
+        p->deleteLater();
+        // older helpers have no "fullscreen" field: treat as not full screen
+        if (o.value(QStringLiteral("ok")).toBool())
+            emit result(o.value(QStringLiteral("fullscreen")).toBool(false), o.value(QStringLiteral("monitor")).toString());
+    });
+    connect(p, &QProcess::errorOccurred, this, [p](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart) p->deleteLater();
+    });
+    p->start(helper, {QStringLiteral("monitor")});
+}
+
+// ================================================================== tray icon art
+
+static QIcon makeTrayIcon() {
+    // a tiny slime, drawn from the same kind of character grid as Sprites.js
+    static const char *rows[] = {
+        "................", "................", "................", "................",
+        "......oooo......", "....oobbbboo....", "...obbbbbbbbo...", "..obbhbbbbbbbo..",
+        "..obhbebbbebbo..", ".obbbbebbbebbbo.", ".obbbbbbmbbbbbo.", ".obbbbbbbbbbbbo.",
+        ".oBBBBBBBBBBBBo.", "..oooooooooooo..", "................", "................"};
+    QIcon icon;
+    for (int scale : {1, 2, 3, 4}) {
+        QPixmap pm(16 * scale, 16 * scale);
+        pm.fill(Qt::transparent);
+        QPainter p(&pm);
+        for (int y = 0; y < 16; ++y)
+            for (int x = 0; x < 16; ++x) {
+                QColor c;
+                switch (rows[y][x]) {
+                case 'o': c = QColor(0x1a, 0x1b, 0x26); break;
+                case 'b': c = QColor(0x9e, 0xce, 0x6a); break;
+                case 'B': c = QColor(0x73, 0xa9, 0x42); break;
+                case 'h': c = QColor(0xe0, 0xf5, 0xc8); break;
+                case 'e': c = QColor(0x1a, 0x1b, 0x26); break;
+                case 'm': c = QColor(0x41, 0x48, 0x68); break;
+                default: continue;
+                }
+                p.fillRect(x * scale, y * scale, scale, scale, c);
+            }
+        p.end();
+        icon.addPixmap(pm);
+    }
+    return icon;
+}
+
+// ================================================================== PetApp
+
+PetApp::PetApp(QObject *parent) : QObject(parent) {
+    CompatHost *host = CompatHost::instance();
+    connect(host, &CompatHost::notifyRequested, this, &PetApp::notify);
+    connect(host, &CompatHost::petOffRequested, this, [this] {
+        setHidden(true);
+        if (!m_toldAboutTray) {
+            m_toldAboutTray = true;
+            notify(QStringLiteral("Desktop Pet"),
+                   QStringLiteral("Your pet is napping in the tray. Click the tray icon to bring it back."));
+        }
+    });
+    connect(host, &CompatHost::hiddenChanged, this, &PetApp::refreshTray);
+
+    m_fullscreen = new FullscreenWatcher(this);
+    connect(m_fullscreen, &FullscreenWatcher::result, this, &PetApp::onFullscreen);
+    m_fullscreen->start();
+}
+
+PetApp::~PetApp() {
+    if (m_tray) m_tray->hide();
+    delete m_menu;
+}
+
+bool PetApp::startIpc(QString *error) {
+    m_ipc = new IpcServer([this](const QString &m, const QStringList &a, const QString &t) { return handle(m, a, t); },
+                          this);
+    return m_ipc->listen(ipcServerName(), error);
+}
+
+QJsonObject PetApp::handle(const QString &method, const QStringList &args, const QString &target) {
+    QJsonObject r;
+    auto ok = [&r](const QString &v = QStringLiteral("ok")) { r.insert(QStringLiteral("result"), v); return r; };
+    CompatHost *host = CompatHost::instance();
+    if (target.isEmpty()) {
+        // app-level methods (the Linux CLI's on/off/toggle live in the plugin host)
+        if (method == QLatin1String("on") || method == QLatin1String("show")) { setHidden(false); return ok(); }
+        if (method == QLatin1String("off") || method == QLatin1String("hide")) { setHidden(true); return ok(); }
+        if (method == QLatin1String("toggle")) { setHidden(!host->userHidden()); return ok(); }
+        if (method == QLatin1String("visible")) return ok(host->windowsHidden() ? QStringLiteral("false") : QStringLiteral("true"));
+        if (method == QLatin1String("quit")) {
+            QMetaObject::invokeMethod(this, &PetApp::quit, Qt::QueuedConnection);
+            return ok();
+        }
+        if (method == QLatin1String("targets")) return ok(host->ipcTargets().join(QLatin1Char(',')));
+    }
+    const QString t = target.isEmpty() ? QString::fromLatin1(kTarget) : target;
+    if (!host->hasIpcTarget(t)) {
+        r.insert(QStringLiteral("error"), QStringLiteral("not-ready"));
+        return r;
+    }
+    QString result, error;
+    if (!host->invokeIpc(t, method, args, &result, &error)) {
+        r.insert(QStringLiteral("error"), error);
+        return r;
+    }
+    return ok(result);
+}
+
+void PetApp::callPet(const QString &method, const QStringList &args) {
+    QString result, error;
+    CompatHost::instance()->invokeIpc(QString::fromLatin1(kTarget), method, args, &result, &error);
+}
+
+void PetApp::setHidden(bool hidden) {
+    if (hidden) callPet(QStringLiteral("save"));
+    CompatHost::instance()->setUserHidden(hidden);
+}
+
+void PetApp::onFullscreen(bool fullscreen, const QString &monitor) {
+    const QString petScreen = CompatHost::instance()->petScreenName();
+    const bool hide = fullscreen && (monitor.isEmpty() || petScreen.isEmpty() || monitor == petScreen);
+    CompatHost::instance()->setFullscreenHidden(hide);
+}
+
+void PetApp::notify(const QString &title, const QString &body) {
+    if (m_tray && m_tray->isVisible() && QSystemTrayIcon::supportsMessages())
+        m_tray->showMessage(title, body, m_tray->icon(), 10000);
+    else
+        qInfo().noquote() << "[notification]" << title << "-" << body;
+}
+
+void PetApp::quit() {
+    callPet(QStringLiteral("save"));
+    QCoreApplication::quit();
+}
+
+// ---------------------------------------------------------------- tray
+
+void PetApp::setupTray() {
+    if (!QSystemTrayIcon::isSystemTrayAvailable()) return;
+    m_menu = new QMenu();
+    m_toggleAction = m_menu->addAction(QStringLiteral("Hide pet"), this, [this] {
+        setHidden(!CompatHost::instance()->userHidden());
+    });
+    m_menu->addSeparator();
+    m_menu->addAction(QStringLiteral("Feed"), this, [this] { setHidden(false); callPet(QStringLiteral("feed")); });
+    m_menu->addAction(QStringLiteral("Throw ball"), this, [this] {
+        setHidden(false);
+        QString result, error;
+        CompatHost::instance()->invokeIpc(QString::fromLatin1(kTarget), QStringLiteral("fetch"), {}, &result, &error);
+        if (!result.isEmpty() && result != QLatin1String("ok")) notify(QStringLiteral("Desktop Pet"), result);
+    });
+    m_menu->addAction(QStringLiteral("Open menu"), this, [this] { setHidden(false); callPet(QStringLiteral("menu")); });
+    if (autostartSupported()) {
+        m_menu->addSeparator();
+        m_autostartAction = m_menu->addAction(QStringLiteral("Launch at login"));
+        m_autostartAction->setCheckable(true);
+        m_autostartAction->setChecked(autostartEnabled());
+        connect(m_autostartAction, &QAction::toggled, this, [](bool on) { setAutostart(on); });
+    }
+    m_menu->addSeparator();
+    m_menu->addAction(QStringLiteral("Quit"), this, &PetApp::quit);
+
+    m_tray = new QSystemTrayIcon(makeTrayIcon(), this);
+    m_tray->setToolTip(QStringLiteral("Desktop Pet"));
+    m_tray->setContextMenu(m_menu);
+    connect(m_tray, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason why) {
+        if (why == QSystemTrayIcon::Trigger || why == QSystemTrayIcon::DoubleClick) setHidden(false);
+    });
+    m_tray->show();
+    refreshTray();
+}
+
+void PetApp::refreshTray() {
+    if (m_toggleAction)
+        m_toggleAction->setText(CompatHost::instance()->userHidden() ? QStringLiteral("Show pet")
+                                                                     : QStringLiteral("Hide pet"));
+}
+
+// ---------------------------------------------------------------- launch at login
+
+static const char kRunKey[] = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+static const char kRunValue[] = "DesktopPet";
+
+bool PetApp::autostartSupported() {
+#ifdef Q_OS_WIN
+    return true;
+#else
+    return false;
+#endif
+}
+
+bool PetApp::autostartEnabled() {
+#ifdef Q_OS_WIN
+    QSettings reg(QString::fromLatin1(kRunKey), QSettings::NativeFormat);
+    return reg.contains(QString::fromLatin1(kRunValue));
+#else
+    return false;
+#endif
+}
+
+void PetApp::setAutostart(bool on) {
+#ifdef Q_OS_WIN
+    // Only ever written when the user ticks "Launch at login" in the tray menu.
+    QSettings reg(QString::fromLatin1(kRunKey), QSettings::NativeFormat);
+    if (on)
+        reg.setValue(QString::fromLatin1(kRunValue),
+                     QLatin1Char('"') + QDir::toNativeSeparators(QCoreApplication::applicationFilePath()) +
+                         QLatin1Char('"'));
+    else
+        reg.remove(QString::fromLatin1(kRunValue));
+#else
+    Q_UNUSED(on);
+#endif
+}
