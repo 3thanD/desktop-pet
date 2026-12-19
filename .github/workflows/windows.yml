@@ -175,7 +175,8 @@ jobs:
           }
           if (-not $iscc) { throw "ISCC.exe not found" }
           "ISCC=$iscc" >> $env:GITHUB_ENV
-          Write-Output "Inno Setup $((Get-Item $iscc).VersionInfo.FileVersion) at $iscc"
+          $ver = (Get-Item (Join-Path (Split-Path $iscc) 'Compil32.exe') -ErrorAction SilentlyContinue).VersionInfo.ProductVersion
+          Write-Output "Inno Setup $ver at $iscc"
 
       - name: Check installer script compiles (no build yet)
         if: steps.detect.outputs.present != 'true'
