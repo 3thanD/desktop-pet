@@ -6,6 +6,7 @@
 
 #include <windows.h>
 #include <dwmapi.h>
+#include <ole2.h>
 #include <oleauto.h>
 #include <uiautomation.h>
 
