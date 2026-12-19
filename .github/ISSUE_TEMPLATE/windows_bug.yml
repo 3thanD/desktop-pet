@@ -1,0 +1,80 @@
+name: Windows preview bug
+description: Something about the Windows preview build doesn't work
+title: "[Windows] "
+labels: [bug, windows]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing the Windows preview! The checklist in
+        [docs/WINDOWS-TESTING.md](https://github.com/3thanD/desktop-pet/blob/windows-port/docs/WINDOWS-TESTING.md)
+        lists what to try. Please check screenshots for personal information before uploading.
+  - type: input
+    id: build
+    attributes:
+      label: Build commit
+      description: "The 7 characters in the download's file name, e.g. `1a2b3c4` from `DesktopPet-windows-x64-1a2b3c4-setup.exe`"
+      placeholder: 1a2b3c4
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: Installed with
+      options:
+        - Installer (-setup.exe)
+        - Portable zip
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Install / SmartScreen / antivirus
+        - Pet movement or appearance
+        - Multiple monitors or display scaling
+        - Full-screen games or video
+        - Right-click menu or tray icon
+        - Fetch
+        - Evolution / stats / save data
+        - Letter-eating (WezTerm / other terminal)
+        - Brain (Claude Code)
+        - Sleep / resume / lock / dark-light mode
+        - Uninstall
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what did the pet do instead? Screenshots or a short recording (Win+Shift+S / Win+Alt+R) help a lot.
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: "Win+R → `winver`, e.g. Windows 11 24H2 (build 26100)"
+    validations:
+      required: true
+  - type: textarea
+    id: displays
+    attributes:
+      label: Monitors and scaling
+      description: How many monitors, their resolution and Scale (Settings → System → Display), and which is the main one. Taskbar position if not at the bottom.
+      placeholder: |
+        1. Laptop 2560x1600 @ 150% (main)
+        2. External 1920x1080 @ 100%, to the right
+  - type: input
+    id: extras
+    attributes:
+      label: Other setup
+      description: Terminal (WezTerm? Windows Terminal?), Claude Code installed and logged in?, antivirus, anything unusual
+  - type: textarea
+    id: status
+    attributes:
+      label: Pet status
+      description: "Output of `.\\DesktopPet.exe status` run in PowerShell from the install folder (`cd $env:LOCALAPPDATA\\Programs\\DesktopPet`). Contains only the pet's own stats."
+      render: json
