@@ -91,10 +91,15 @@ jobs:
 
       - name: MSVC developer environment
         if: steps.detect.outputs.present == 'true'
-        # pinned to the commit of tag v1
-        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756
-        with:
-          arch: x64
+        # vcvars64 from the runner's own Visual Studio (no third-party action)
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw "Visual Studio with C++ tools not found" }
+          Write-Output "Visual Studio: $vs"
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && set" | ForEach-Object {
+            if ($_ -match '^([^=]+)=(.*)$') { "$($matches[1])=$($matches[2])" >> $env:GITHUB_ENV }
+          }
 
       - name: Configure
         if: steps.detect.outputs.present == 'true'
@@ -190,7 +195,7 @@ jobs:
           $tmp = Join-Path $env:RUNNER_TEMP $name
           Copy-Item $env:STAGE_BIN $tmp -Recurse
           Copy-Item LICENSE (Join-Path $tmp 'LICENSE.txt')
-          Copy-Item docs/WINDOWS.md (Join-Path $tmp 'README-WINDOWS.md')
+          if (Test-Path docs/WINDOWS.md) { Copy-Item docs/WINDOWS.md (Join-Path $tmp 'README-WINDOWS.md') }
           Compress-Archive -Path $tmp -DestinationPath (Join-Path $dist "$name.zip") -CompressionLevel Optimal
 
           & $env:ISCC /Qp "/DSourceDir=$env:STAGE_BIN" "/DAppVersion=${{ steps.meta.outputs.version }}" "/DAppVersionNumeric=${{ steps.meta.outputs.numeric }}" "/DOutputDir=$dist" "/DOutputBaseName=DesktopPet-windows-x64-${{ steps.meta.outputs.shortsha }}-setup" desktop/installer/DesktopPet.iss
