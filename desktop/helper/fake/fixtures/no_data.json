@@ -1,0 +1,39 @@
+{
+ "monitors": [
+  {
+   "name": "DP-1",
+   "x": 10,
+   "y": 20,
+   "w": 1920,
+   "h": 1080,
+   "scale": 1.0,
+   "focused": true,
+   "workspace": "1",
+   "overlay_open": false
+  }
+ ],
+ "windows": null,
+ "cursor": null,
+ "terminals": {
+  "apps": [
+   "kitty"
+  ],
+  "known_unsupported": [],
+  "windows": {}
+ },
+ "cases": [
+  [
+   "scan"
+  ],
+  [
+   "geom",
+   "0xa"
+  ],
+  [
+   "monitor"
+  ],
+  [
+   "cursor"
+  ]
+ ]
+}

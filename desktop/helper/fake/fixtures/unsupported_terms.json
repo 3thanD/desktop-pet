@@ -1,0 +1,114 @@
+{
+ "monitors": [
+  {
+   "name": "eDP-1",
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 800,
+   "scale": 2.0,
+   "focused": false,
+   "workspace": "3",
+   "overlay_open": false
+  }
+ ],
+ "windows": [
+  {
+   "id": "0x1",
+   "app": "WindowsTerminal",
+   "title": "t",
+   "pid": 100,
+   "x": 0,
+   "y": 0,
+   "w": 100,
+   "h": 100,
+   "workspace": "3",
+   "floating": true,
+   "fullscreen": false,
+   "focus_rank": 1
+  },
+  {
+   "id": "0x2",
+   "app": "alacritty",
+   "title": "t",
+   "pid": 100,
+   "x": 200,
+   "y": 0,
+   "w": 100,
+   "h": 100,
+   "workspace": "3",
+   "floating": true,
+   "fullscreen": false,
+   "focus_rank": 2
+  },
+  {
+   "id": "0x3",
+   "app": "WindowsTerminal",
+   "title": "t",
+   "pid": 100,
+   "x": 400,
+   "y": 0,
+   "w": 100,
+   "h": 100,
+   "workspace": "3",
+   "floating": true,
+   "fullscreen": false,
+   "focus_rank": 3
+  },
+  {
+   "id": "0x4",
+   "app": "foot",
+   "title": "t",
+   "pid": 100,
+   "x": 600,
+   "y": 0,
+   "w": 100,
+   "h": 100,
+   "workspace": "3",
+   "floating": true,
+   "fullscreen": false,
+   "focus_rank": 4
+  },
+  {
+   "id": "0x5",
+   "app": "mpv",
+   "title": "t",
+   "pid": 100,
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 800,
+   "workspace": "3",
+   "floating": true,
+   "fullscreen": true,
+   "focus_rank": 0
+  }
+ ],
+ "cursor": null,
+ "terminals": {
+  "apps": [
+   "kitty"
+  ],
+  "known_unsupported": [
+   "windowsterminal",
+   "alacritty",
+   "foot"
+  ],
+  "windows": {}
+ },
+ "cases": [
+  [
+   "scan"
+  ],
+  [
+   "monitor"
+  ],
+  [
+   "cursor"
+  ],
+  [
+   "geom",
+   "0x2"
+  ]
+ ]
+}
