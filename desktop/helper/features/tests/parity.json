@@ -1,0 +1,204 @@
+{
+ "now": 1000000.0,
+ "hour": 14,
+ "minute": 5,
+ "clean": [
+  [
+   "\u001b[31mHello\u001b[0m **world**",
+   "Hello world"
+  ],
+  [
+   "  \"Quoted line\"  ",
+   "Quoted line"
+  ],
+  [
+   "a_b`c#d>e|f",
+   "abcdef"
+  ],
+  [
+   "line1\nline2\ttab",
+   "line1 line2 tab"
+  ],
+  [
+   "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+   "word word word word word word word word word word word word word word word word word word word word word word word\u2026"
+  ],
+  [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026"
+  ],
+  [
+   "Hello, there; friend: yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "Hello, there; friend: yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\u2026"
+  ],
+  [
+   "h\u00e9llo w\u00f6rld \u00fcn\u00efcode h\u00e9llo w\u00f6rld \u00fcn\u00efcode h\u00e9llo w\u00f6rld \u00fcn\u00efcode h\u00e9llo w\u00f6rld \u00fcn\u00efcode h\u00e9llo w\u00f6rld \u00fcn\u00efcode h\u00e9llo w\u00f6rld \u00fcn\u00efcode h\u00e9llo w\u00f6rld \u00fcn\u00efcode h\u00e9llo w\u00f6rld \u00fcn\u00efcode ",
+   "h\u00e9llo w\u00f6rld \u00fcn\u00efcode h\u00e9llo w\u00f6rld \u00fcn\u00efcode h\u00e9llo w\u00f6rld \u00fcn\u00efcode h\u00e9llo w\u00f6rld \u00fcn\u00efcode h\u00e9llo w\u00f6rld \u00fcn\u00efcode h\u00e9llo w\u00f6rld\u2026"
+  ],
+  [
+   "\u001b]0;title\u0007ok",
+   "ok"
+  ],
+  [
+   "",
+   ""
+  ],
+  [
+   "\"\"",
+   ""
+  ],
+  [
+   "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+   "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word\u2026",
+   400
+  ]
+ ],
+ "prompts": [
+  {
+   "in": {
+    "p": {
+     "pet": "goblin",
+     "name": "Grub",
+     "stage": "teen",
+     "theme": "windows-dark",
+     "hunger": 80,
+     "happiness": 55,
+     "energy": 12,
+     "mood": "sleepy",
+     "ageDays": 3,
+     "accessory": "bow",
+     "trigger": "heist",
+     "event": "stole \"Firefox\""
+    },
+    "cfg": {
+     "persona": {
+      "cat": "x"
+     }
+    },
+    "mem": {
+     "events": [
+      {
+       "t": 999400.0,
+       "text": "ate \"ls\""
+      },
+      {
+       "t": 999970.0,
+       "text": "got petted"
+      }
+     ],
+     "lines": [
+      {
+       "t": 1,
+       "text": "Heh"
+      },
+      {
+       "t": 2,
+       "text": "Mine!"
+      }
+     ]
+    },
+    "msg": "",
+    "history": null
+   },
+   "system": "You are Grub, a tiny pixel-art desktop pet (teen goblin) living on your human's Linux desktop. You are a mischievous, scheming little goblin. You brag about the dock icons you steal, plot harmless pranks and cackle a lot, but you always give the icons back. Always stay in character. Reply with exactly ONE short line of plain text, at most 100 characters. No markdown, no lists, no quotes around the line, no stage directions longer than three words, no hashtags. You cannot do anything except talk; never offer to run commands or open things.",
+   "prompt": "Right now: afternoon (14:05), Omarchy theme: windows-dark.\nYour stats out of 100: hunger fullness 80, happiness 55, energy 12. Mood: sleepy. Age: 3 days.\nYou are wearing: bow.\nRecent events (oldest first):\n- ate \"ls\" (10 min ago)\n- got petted (0 min ago)\nThings you said recently (don't repeat them): Heh | Mine!\nThis just happened: stole \"Firefox\". React to what you just did with the dock icon."
+  },
+  {
+   "in": {
+    "p": {
+     "trigger": "chat"
+    },
+    "cfg": {
+     "pet": "cat",
+     "names": {
+      "cat": "Tom"
+     }
+    },
+    "mem": {},
+    "msg": "hi there",
+    "history": [
+     {
+      "who": "user",
+      "text": "yo"
+     },
+     {
+      "who": "pet",
+      "text": "meh"
+     }
+    ]
+   },
+   "system": "You are Tom, a tiny pixel-art desktop pet (cat) living on your human's Linux desktop. You are an aloof, sarcastic little cat. You act unimpressed by everything, are dry and witty, and only grudgingly admit you like your human. Always stay in character. Reply with exactly ONE short line of plain text, at most 100 characters. No markdown, no lists, no quotes around the line, no stage directions longer than three words, no hashtags. You cannot do anything except talk; never offer to run commands or open things.",
+   "prompt": "Right now: afternoon (14:05), Omarchy theme: ?.\nYour stats out of 100: hunger fullness ?, happiness ?, energy ?. Mood: ?. Age: ? days.\nConversation so far:\nHuman: yo\nTom: meh\nYour human says to you: hi there\nReply to them in character."
+  },
+  {
+   "in": {
+    "p": {
+     "trigger": "buddy-push",
+     "pet": "dragon",
+     "context": "focused window: wezterm - vim"
+    },
+    "cfg": {
+     "persona": {
+      "dragon": "You are a custom dragon."
+     }
+    },
+    "mem": {
+     "events": [
+      {
+       "t": 992800.0,
+       "text": "x"
+      },
+      {
+       "t": 992800.0,
+       "text": "x"
+      },
+      {
+       "t": 992800.0,
+       "text": "x"
+      },
+      {
+       "t": 992800.0,
+       "text": "x"
+      },
+      {
+       "t": 992800.0,
+       "text": "x"
+      },
+      {
+       "t": 992800.0,
+       "text": "x"
+      },
+      {
+       "t": 992800.0,
+       "text": "x"
+      },
+      {
+       "t": 992800.0,
+       "text": "x"
+      },
+      {
+       "t": 992800.0,
+       "text": "x"
+      },
+      {
+       "t": 992800.0,
+       "text": "x"
+      },
+      {
+       "t": 992800.0,
+       "text": "x"
+      },
+      {
+       "t": 992800.0,
+       "text": "x"
+      }
+     ]
+    },
+    "msg": "",
+    "history": null
+   },
+   "system": "You are an as-yet unnamed little dragon (you would love a name), a tiny pixel-art desktop pet (dragon) living on your human's Linux desktop. You are a custom dragon. Always stay in character. Reply with exactly ONE short line of plain text, at most 100 characters. No markdown, no lists, no quotes around the line, no stage directions longer than three words, no hashtags. You cannot do anything except talk; never offer to run commands or open things.",
+   "prompt": "Right now: afternoon (14:05), Omarchy theme: ?.\nYour stats out of 100: hunger fullness ?, happiness ?, energy ?. Mood: ?. Age: ? days.\nRecent events (oldest first):\n- x (120 min ago)\n- x (120 min ago)\n- x (120 min ago)\n- x (120 min ago)\n- x (120 min ago)\n- x (120 min ago)\n- x (120 min ago)\n- x (120 min ago)\nExtra desktop context the user opted in to share: focused window: wezterm - vim\nYour human just pushed their code. Celebrate, in character."
+  }
+ ]
+}
