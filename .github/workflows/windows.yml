@@ -1,0 +1,374 @@
+# Windows preview build for Desktop Pet (see docs/WINDOWS-PORT.md, docs/WINDOWS.md).
+#
+# What this does on every push to windows-port / win/** and on pull requests:
+#   * windows: builds desktop/ with Qt 6.8 LTS + MSVC 2022, runs ctest, bundles the Qt
+#     runtime with windeployqt, and produces a portable zip, a per-user Inno Setup
+#     installer and SHA256SUMS.txt as workflow artifacts.
+#   * linux: builds desktop/ with Ubuntu's Qt 6 and runs ctest offscreen, so the
+#     Quickshell compat layer and helper logic are tested on every push.
+#
+# Publishing a GitHub *prerelease* happens only when someone runs this workflow by hand
+# (Actions tab -> "Windows build" -> Run workflow) with publish_prerelease ticked. It never
+# happens automatically.
+#
+# While desktop/CMakeLists.txt does not exist yet (the port is being assembled on
+# separate branches), the build/test steps are skipped with a notice and the Windows job
+# only checks that the installer script compiles. Nothing is uploaded in that case.
+
+name: Windows build
+
+on:
+  push:
+    branches:
+      - windows-port
+      - 'win/**'
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_prerelease:
+        description: 'Publish the build as a GitHub prerelease (unsigned preview for testers)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  QT_VERSION: '6.8.3'
+
+jobs:
+  windows:
+    name: Windows x64 (Qt 6.8 LTS, MSVC 2022)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    outputs:
+      built: ${{ steps.detect.outputs.present }}
+      shortsha: ${{ steps.meta.outputs.shortsha }}
+      version: ${{ steps.meta.outputs.version }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Detect desktop/ tree
+        id: detect
+        run: |
+          if (Test-Path desktop/CMakeLists.txt) {
+            "present=true" >> $env:GITHUB_OUTPUT
+          } else {
+            "present=false" >> $env:GITHUB_OUTPUT
+            Write-Output "::notice title=Build skipped::desktop/CMakeLists.txt is not on this branch yet; only the installer script is checked."
+          }
+
+      - name: Version metadata
+        id: meta
+        run: |
+          $short = "$env:GITHUB_SHA".Substring(0, 7)
+          $base = (Get-Content manifest.json -Raw | ConvertFrom-Json).version
+          if ($base -notmatch '^\d+\.\d+\.\d+$') { throw "manifest.json version '$base' is not X.Y.Z" }
+          "shortsha=$short" >> $env:GITHUB_OUTPUT
+          "version=$base-preview+$short" >> $env:GITHUB_OUTPUT
+          "numeric=$base.0" >> $env:GITHUB_OUTPUT
+          Write-Output "Version $base-preview+$short"
+
+      - name: Install Qt
+        if: steps.detect.outputs.present == 'true'
+        # third-party action pinned to a commit (v4.5.0) for reproducibility
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          cache: true
+
+      - name: MSVC developer environment
+        if: steps.detect.outputs.present == 'true'
+        # vcvars64 from the runner's own Visual Studio (no third-party action)
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw "Visual Studio with C++ tools not found" }
+          Write-Output "Visual Studio: $vs"
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && set" | ForEach-Object {
+            if ($_ -match '^([^=]+)=(.*)$') { "$($matches[1])=$($matches[2])" >> $env:GITHUB_ENV }
+          }
+
+      - name: Configure
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) { choco install ninja -y --no-progress }
+          cmake --version
+          ninja --version
+          cmake -S desktop -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR"
+
+      - name: Build
+        if: steps.detect.outputs.present == 'true'
+        run: cmake --build build --config Release --parallel
+
+      - name: Test (ctest)
+        if: steps.detect.outputs.present == 'true'
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --build-config Release --output-on-failure --no-tests=ignore
+
+      - name: Stage and deploy Qt runtime
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          $stage = Join-Path $PWD 'stage'
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          # Prefer the project's own install rules (agent A decides what ships).
+          cmake --install build --config Release --prefix $stage
+          $app = Get-ChildItem $stage -Recurse -Filter DesktopPet.exe | Select-Object -First 1
+          if (-not $app) {
+            Write-Output "::warning title=No install rules::cmake --install produced no DesktopPet.exe; copying executables from the build tree. The package may be missing QML files."
+            foreach ($exe in 'DesktopPet.exe', 'pet-helper.exe') {
+              $f = Get-ChildItem build -Recurse -Filter $exe | Select-Object -First 1
+              if (-not $f) { throw "$exe was not built" }
+              Copy-Item $f.FullName $stage
+            }
+            $app = Get-Item (Join-Path $stage 'DesktopPet.exe')
+          }
+          $bin = $app.DirectoryName
+          if (-not (Test-Path (Join-Path $bin 'pet-helper.exe'))) { throw "pet-helper.exe must sit next to DesktopPet.exe ($bin)" }
+          "STAGE_BIN=$bin" >> $env:GITHUB_ENV
+
+          # QML import scanning: shared pet QML at the repo root + compat + app.
+          $qmldirs = @('.', 'desktop/compat', 'desktop/app') | Where-Object { Test-Path $_ } | ForEach-Object { '--qmldir'; (Resolve-Path $_).Path }
+          & "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release --no-translations --no-compiler-runtime --no-opengl-sw @qmldirs (Join-Path $bin 'DesktopPet.exe')
+          if ($LASTEXITCODE -ne 0) { throw "windeployqt failed ($LASTEXITCODE)" }
+
+          # App-local MSVC runtime so testers don't need the VC++ redistributable.
+          $crt = Get-ChildItem "$env:VCToolsRedistDir\x64" -Directory -Filter 'Microsoft.VC*.CRT' | Select-Object -First 1
+          if (-not $crt) { throw "MSVC CRT redist folder not found under $env:VCToolsRedistDir" }
+          Copy-Item "$($crt.FullName)\*.dll" $bin
+          Write-Output "Shipped files:"
+          Get-ChildItem $bin -Recurse -File | ForEach-Object { "  {0,10:N0}  {1}" -f $_.Length, $_.FullName.Substring($bin.Length + 1) }
+          Get-ChildItem $stage -Recurse -File | Measure-Object Length -Sum | ForEach-Object { "Staged {0} files, {1:N1} MB" -f $_.Count, ($_.Sum / 1MB) }
+
+      - name: Smoke test the deployed helper
+        if: steps.detect.outputs.present == 'true'
+        # informational: the runner has no interactive desktop, so results may be odd
+        continue-on-error: true
+        run: |
+          foreach ($c in 'monitor', 'cursor') {
+            Write-Output "> pet-helper.exe $c"
+            $p = Start-Process -FilePath (Join-Path $env:STAGE_BIN 'pet-helper.exe') -ArgumentList $c -NoNewWindow -PassThru -RedirectStandardOutput "smoke-$c.txt" -Wait
+            Get-Content "smoke-$c.txt"
+            Write-Output "exit $($p.ExitCode)"
+          }
+
+      - name: Locate Inno Setup compiler
+        run: |
+          $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            Write-Output "Inno Setup not preinstalled on this image; installing from Chocolatey"
+            choco install innosetup -y --no-progress
+            $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          if (-not $iscc) { throw "ISCC.exe not found" }
+          "ISCC=$iscc" >> $env:GITHUB_ENV
+          $ver = (Get-Item (Join-Path (Split-Path $iscc) 'Compil32.exe') -ErrorAction SilentlyContinue).VersionInfo.ProductVersion
+          Write-Output "Inno Setup $ver at $iscc"
+
+      - name: Check installer script compiles (no build yet)
+        if: steps.detect.outputs.present != 'true'
+        run: |
+          $dummy = Join-Path $env:RUNNER_TEMP 'iss-smoke'
+          New-Item -ItemType Directory -Force $dummy | Out-Null
+          Set-Content (Join-Path $dummy 'DesktopPet.exe') 'placeholder, not a program'
+          & $env:ISCC /Qp "/DSourceDir=$dummy" "/DAppVersion=${{ steps.meta.outputs.version }}" "/DAppVersionNumeric=${{ steps.meta.outputs.numeric }}" "/DOutputDir=$env:RUNNER_TEMP\iss-out" "/DOutputBaseName=smoke" desktop/installer/DesktopPet.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed ($LASTEXITCODE)" }
+          Write-Output "Installer script compiles. Output discarded (not uploaded)."
+
+      - name: Package zip, installer and checksums
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          $name = "DesktopPet-windows-x64-${{ steps.meta.outputs.shortsha }}"
+          $dist = Join-Path $PWD 'dist'
+          New-Item -ItemType Directory -Force $dist | Out-Null
+          # Portable zip: one top-level folder so "Extract all" doesn't spray files.
+          $tmp = Join-Path $env:RUNNER_TEMP $name
+          Copy-Item $env:STAGE_BIN $tmp -Recurse
+          Copy-Item LICENSE (Join-Path $tmp 'LICENSE.txt')
+          if (Test-Path docs/WINDOWS.md) { Copy-Item docs/WINDOWS.md (Join-Path $tmp 'README-WINDOWS.md') }
+          Compress-Archive -Path $tmp -DestinationPath (Join-Path $dist "$name.zip") -CompressionLevel Optimal
+
+          & $env:ISCC /Qp "/DSourceDir=$env:STAGE_BIN" "/DAppVersion=${{ steps.meta.outputs.version }}" "/DAppVersionNumeric=${{ steps.meta.outputs.numeric }}" "/DOutputDir=$dist" "/DOutputBaseName=DesktopPet-windows-x64-${{ steps.meta.outputs.shortsha }}-setup" desktop/installer/DesktopPet.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed ($LASTEXITCODE)" }
+
+          Push-Location $dist
+          Get-ChildItem -File | Where-Object Name -ne 'SHA256SUMS.txt' | Sort-Object Name | ForEach-Object {
+            "{0}  {1}" -f (Get-FileHash $_.Name -Algorithm SHA256).Hash.ToLower(), $_.Name
+          } | Set-Content -Encoding ascii SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
+          Pop-Location
+
+      - name: Installer round-trip test (silent install, upgrade, uninstall)
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          $setup = "dist/DesktopPet-windows-x64-${{ steps.meta.outputs.shortsha }}-setup.exe"
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\DesktopPet'
+          $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          $lnk = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Desktop Pet.lnk'
+          function Check($ok, $what) { if (-not $ok) { throw "FAIL: $what" } else { Write-Output "ok: $what" } }
+
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=startup', '/LOG=install.log' -Wait -PassThru
+          Check ($p.ExitCode -eq 0) "installer exit code 0 (got $($p.ExitCode))"
+          Check (Test-Path "$app\DesktopPet.exe") "DesktopPet.exe installed to $app"
+          Check (Test-Path "$app\pet-helper.exe") "pet-helper.exe next to it"
+          Check (Test-Path $lnk) "Start Menu shortcut"
+          Check ($null -ne (Get-ItemProperty $run -Name DesktopPet -ErrorAction SilentlyContinue)) "start-with-Windows Run value when the task is chosen"
+          Check (-not (Test-Path "${env:ProgramFiles}\DesktopPet")) "nothing in Program Files"
+
+          # upgrade in place without the startup task keeps working
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=', '/LOG=upgrade.log' -Wait -PassThru
+          Check ($p.ExitCode -eq 0) "re-install over existing install"
+
+          # fake save data: a silent uninstall must keep it
+          $cfg = Join-Path $env:USERPROFILE '.config\desktop-pet'
+          $st = Join-Path $env:USERPROFILE '.local\state\desktop-pet'
+          New-Item -ItemType Directory -Force $cfg, $st | Out-Null
+          Set-Content "$cfg\config.json" '{}'; Set-Content "$st\state.json" '{}'
+          $unins = Get-ChildItem $app -Filter 'unins*.exe' | Select-Object -First 1
+          Check ($null -ne $unins) "uninstaller present"
+          $p = Start-Process $unins.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+          # the uninstaller re-launches itself from %TEMP%; wait for that copy to finish
+          for ($i = 0; $i -lt 60 -and (Test-Path "$app\DesktopPet.exe"); $i++) { Start-Sleep 1 }
+          Start-Sleep 3
+          Check (-not (Test-Path "$app\DesktopPet.exe")) "program files removed"
+          Check (-not (Test-Path $lnk)) "Start Menu shortcut removed"
+          Check ($null -eq (Get-ItemProperty $run -Name DesktopPet -ErrorAction SilentlyContinue)) "Run value removed"
+          Check ((Test-Path "$cfg\config.json") -and (Test-Path "$st\state.json")) "save data kept on silent uninstall"
+          Remove-Item -Recurse -Force $cfg, $st
+
+      - name: Upload zip
+        if: steps.detect.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/DesktopPet-windows-x64-${{ steps.meta.outputs.shortsha }}.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload installer
+        if: steps.detect.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/DesktopPet-windows-x64-${{ steps.meta.outputs.shortsha }}-setup.exe
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload checksums
+        if: steps.detect.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/SHA256SUMS.txt
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+
+  linux:
+    name: Linux tests (Ubuntu Qt 6, offscreen)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Detect desktop/ tree
+        id: detect
+        run: |
+          if [ -f desktop/CMakeLists.txt ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Tests skipped::desktop/CMakeLists.txt is not on this branch yet."
+          fi
+
+      - name: Install Qt 6 and build tools (apt)
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build g++ libgl-dev \
+            qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools \
+            qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-templates \
+            qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-shapes \
+            qml6-module-qtqml-workerscript qml6-module-qttest qml6-module-qtqml-models
+          qmake6 --version || true
+
+      - name: Configure and build
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          cmake -S desktop -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+
+      - name: Test (ctest, offscreen)
+        if: steps.detect.outputs.present == 'true'
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --output-on-failure --no-tests=error
+
+  prerelease:
+    name: Publish prerelease (manual only)
+    needs: [windows, linux]
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.publish_prerelease == true &&
+      needs.windows.outputs.built == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: docs
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v7
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Verify checksums
+        working-directory: dist
+        run: |
+          ls -la
+          sha256sum -c SHA256SUMS.txt
+
+      - name: Create prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHORTSHA: ${{ needs.windows.outputs.shortsha }}
+          VERSION: ${{ needs.windows.outputs.version }}
+          REPO: ${{ github.repository }}
+        run: |
+          tag="windows-preview-${SHORTSHA}"
+          {
+            echo "Unsigned **Windows preview** build ${VERSION} from commit ${GITHUB_SHA}."
+            echo
+            echo "Windows SmartScreen will warn because the build is not code-signed: choose *More info → Run anyway*."
+            echo "Install guide, known limitations and privacy notes: [docs/WINDOWS.md](https://github.com/${REPO}/blob/${GITHUB_SHA}/docs/WINDOWS.md)."
+            echo
+            echo "Verify downloads against \`SHA256SUMS.txt\` (PowerShell: \`Get-FileHash <file>\`)."
+            echo
+            echo "Built by workflow run https://github.com/${REPO}/actions/runs/${GITHUB_RUN_ID}"
+          } > notes.md
+          gh release create "$tag" dist/* \
+            --repo "$REPO" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Windows preview ${VERSION}" \
+            --notes-file notes.md
