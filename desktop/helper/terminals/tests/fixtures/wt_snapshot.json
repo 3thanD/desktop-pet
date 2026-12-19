@@ -1,0 +1,36 @@
+{
+  "className": "TermControl",
+  "text": "PS C:\\Users\\friend> dir\r\n\r\n    Directory: C:\\Users\\friend\r\n",
+  "lines": [
+    [
+      216,
+      148,
+      720,
+      19
+    ],
+    [
+      216,
+      167,
+      720,
+      19
+    ],
+    [
+      216,
+      186,
+      720,
+      19
+    ]
+  ],
+  "cell": [
+    216,
+    148,
+    9,
+    19
+  ],
+  "element": [
+    208,
+    140,
+    800,
+    73
+  ]
+}
