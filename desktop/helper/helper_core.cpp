@@ -97,6 +97,8 @@ QJsonObject unsupportedCompositor()
 {
 #ifdef Q_OS_WIN
     const QString msg = QStringLiteral("desktop-pet could not read the Windows desktop (window list unavailable)");
+#elif defined(Q_OS_MACOS)
+    const QString msg = QStringLiteral("desktop-pet found no display on this Mac");
 #else
     const QString msg = QStringLiteral("pet-helper has no window-system adapter for this platform (set PET_FAKE_COMPOSITOR for tests)");
 #endif

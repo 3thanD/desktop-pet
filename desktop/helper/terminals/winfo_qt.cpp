@@ -3,6 +3,8 @@
 #include <cmath>
 #ifdef Q_OS_WIN
 #include "win/winapi.h"
+#elif defined(Q_OS_MACOS)
+#include <libproc.h>
 #endif
 
 namespace petterm {
@@ -61,6 +63,11 @@ WindowGeometry windowGeometry(const Window &w, double scale)
     WindowGeometry g;
     g.frame = f;
     g.client = f;
+#ifdef Q_OS_MACOS
+    // Mac window bounds include the title bar, which full-screen windows don't have.
+    if (!w.fullscreen)
+        g.client.t += 28 * scale;
+#endif
     g.scale = scale;
     g.ok = w.w > 0 && w.h > 0;
     return g;
@@ -72,6 +79,10 @@ QString processExeDir(qint64 pid)
     const std::wstring p = petwin::processImagePath((unsigned long)pid);
     if (!p.empty())
         return QFileInfo(QString::fromStdWString(p)).absolutePath();
+#elif defined(Q_OS_MACOS)
+    char path[PROC_PIDPATHINFO_MAXSIZE] = {0};
+    if (pid > 0 && proc_pidpath(int(pid), path, sizeof(path)) > 0)
+        return QFileInfo(QString::fromUtf8(path)).absolutePath();
 #else
     Q_UNUSED(pid);
 #endif

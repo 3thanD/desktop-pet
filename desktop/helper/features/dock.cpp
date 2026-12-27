@@ -1,4 +1,5 @@
-// Goblin heist, Windows edition: VISUAL ONLY.
+// Goblin heist, Windows and macOS edition: VISUAL ONLY.
+// (On a Mac the names come from the Dock's own preferences, also read-only.)
 //
 // On Omarchy, helper.py really edits nwg-dock's pinned list (with a journal and
 // a backup) and restarts the dock, so the icon visibly vanishes or moves until
@@ -16,6 +17,9 @@
 // The only file we write is a tiny flag in the pet's own state dir so that
 // dock-info can report "heist": true like on Linux.
 #include "features_internal.h"
+#ifdef PET_HAVE_MAC_DOCK
+#include "mac/mac_dock.h"
+#endif
 
 #include <QDir>
 #include <QFile>
@@ -37,6 +41,8 @@ QString taskbarPinnedDir()
     if (!appData.isEmpty())
         return QDir::fromNativeSeparators(appData)
                + QStringLiteral("/Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar");
+#elif defined(PET_HAVE_MAC_DOCK)
+    return QStringLiteral("/Applications");   // the Dock always exists; pinnedItems() reads it
 #endif
     return {};
 }
@@ -44,6 +50,17 @@ QString taskbarPinnedDir()
 QList<DockItem> pinnedItems()
 {
     QList<DockItem> items;
+#ifdef PET_HAVE_MAC_DOCK
+    if (qEnvironmentVariableIsEmpty("DESKTOP_PET_TASKBAR_DIR")) {
+        // id = bundle name, so the pet can find the icon again by name (iconPath)
+        for (const auto &app : macDockApps())
+            items.append({QFileInfo(app.second).completeBaseName(), app.second});
+        if (items.size() < 2)
+            items << DockItem{QStringLiteral("Calculator"), QStringLiteral("/System/Applications/Calculator.app")}
+                  << DockItem{QStringLiteral("Notes"), QStringLiteral("/System/Applications/Notes.app")};
+        return items;
+    }
+#endif
     const QString dir = taskbarPinnedDir();
     if (!dir.isEmpty()) {
         QDir d(dir);

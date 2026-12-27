@@ -1,0 +1,52 @@
+# macOS preview build for Desktop Pet (see docs/MAC-PORT.md). Builds a universal app,
+# runs the tests and keeps an unsigned zip as a workflow artifact. Never publishes a release.
+name: macOS build
+
+on:
+  push:
+    branches: [mac-port, 'mac/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: macOS universal (Qt 6.8 LTS)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Qt
+        # third-party action pinned to a commit (v4.5.0), the same one as the Windows build
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06
+        with:
+          version: '6.8.3'
+          host: mac
+          target: desktop
+          arch: clang_64
+          cache: true
+      - name: Build, test and package
+        env:
+          ARCHS: arm64;x86_64
+        run: |
+          command -v ninja || brew install ninja
+          QT_DIR="$QT_ROOT_DIR" desktop/build-mac.sh package
+      - name: Smoke test the packaged helper
+        run: |
+          H="build-mac/stage/Desktop Pet.app/Contents/MacOS/pet-helper"
+          "$H" monitor
+          "$H" cursor
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DesktopPet-macos
+          path: dist/*macos*
+          if-no-files-found: error
+          retention-days: 30

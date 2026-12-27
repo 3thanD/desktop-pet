@@ -1,6 +1,9 @@
 #include "quickshell.h"
 #include "compathost.h"
 #include "wayland.h"
+#ifdef Q_OS_MACOS
+#include "mac/mac_window.h"
+#endif
 
 #include <QDir>
 #include <QFileInfo>
@@ -105,6 +108,16 @@ QString QuickshellGlobal::iconPath(const QString &icon, const QString &fallback)
 #ifdef Q_OS_WIN
     const QString lnk = pinnedTaskbarDir() + QLatin1Char('/') + icon + QStringLiteral(".lnk");
     if (QFileInfo::exists(lnk)) return iconUrl(lnk);
+    if (!fallback.isEmpty() && fallback != icon) return iconPath(fallback, QString());
+    return iconUrl(icon);
+#elif defined(Q_OS_MACOS)
+    // Apps by name: PetCore re-resolves a "stolen" Dock icon by its id.
+    for (const QString &dir : {QStringLiteral("/Applications/"), QStringLiteral("/System/Applications/"),
+                               QStringLiteral("/System/Applications/Utilities/"),
+                               QDir::homePath() + QStringLiteral("/Applications/")}) {
+        const QString app = dir + icon + QStringLiteral(".app");
+        if (QFileInfo::exists(app)) return iconUrl(app);
+    }
     if (!fallback.isEmpty() && fallback != icon) return iconPath(fallback, QString());
     return iconUrl(icon);
 #else
@@ -216,6 +229,27 @@ PanelWindow::PanelWindow(QObject *parent)
     connect(CompatHost::instance(), &CompatHost::hiddenChanged, this, &PanelWindow::scheduleUpdate);
     connect(QuickshellGlobal::instance(), &QuickshellGlobal::screensChanged, this, &PanelWindow::scheduleUpdate);
     CompatHost::instance()->registerWindow(this);
+#ifdef Q_OS_MACOS
+    // macOS sends no mouse-move events to click-through windows, so the pointer is polled
+    // while a window is on screen. It is one cheap call, 25 times a second.
+    m_inputTimer.setInterval(40);
+    connect(&m_inputTimer, &QTimer::timeout, this, [this] {
+        macwindow::updateInput(m_window, m_inputRect, !m_mask);
+    });
+#endif
+}
+
+void PanelWindow::updateMacWindow() {
+#ifdef Q_OS_MACOS
+    if (QGuiApplication::platformName() != QLatin1String("cocoa")) return;
+    if (!m_window->isVisible()) {
+        m_inputTimer.stop();
+        return;
+    }
+    macwindow::configure(m_window, keyboardFocus() == WlrKeyboardFocus::None);
+    macwindow::updateInput(m_window, m_inputRect, !m_mask);
+    if (!m_inputTimer.isActive()) m_inputTimer.start();
+#endif
 }
 
 PanelWindow::~PanelWindow() {
@@ -398,7 +432,10 @@ void PanelWindow::updateMask() {
     if (rect != m_inputRect) {
         m_inputRect = rect;
         // QWindow::setMask(empty) means "no mask"; full click-through is the flag above.
+#ifndef Q_OS_MACOS
         m_window->setMask(rect.isEmpty() ? QRegion() : QRegion(rect));
+#endif
+        // (On macOS a mask would also clip the drawing; updateMacWindow() handles input.)
     }
     updateColor();
 }
@@ -419,7 +456,9 @@ void PanelWindow::updateFlags() {
     Qt::WindowFlags f = Qt::FramelessWindowHint | Qt::Tool | Qt::NoDropShadowWindowHint;
     if (m_aboveWindows) f |= Qt::WindowStaysOnTopHint;
     if (keyboardFocus() == WlrKeyboardFocus::None) f |= Qt::WindowDoesNotAcceptFocus;
+#ifndef Q_OS_MACOS   // updateMacWindow() switches click-through itself
     if (m_transparentForInput) f |= Qt::WindowTransparentForInput;
+#endif
     if (m_window->flags() != f) {
         const bool wasVisible = m_window->isVisible();
         m_window->setFlags(f);
@@ -448,4 +487,5 @@ void PanelWindow::applyState() {
     } else if (m_window->isVisible()) {
         m_window->hide();
     }
+    updateMacWindow();
 }

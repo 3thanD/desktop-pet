@@ -271,6 +271,7 @@ private:
     void updateMask();
     void updateFlags();
     void updateColor();
+    void updateMacWindow();   // no-op except on macOS
     QScreen *targetScreen() const;
     WlrLayershell *layershell() const;
 
@@ -298,4 +299,7 @@ private:
     QRect m_inputRect;
     bool m_updatePending = false;
     bool m_wasShown = false;
+#ifdef Q_OS_MACOS
+    QTimer m_inputTimer;   // see updateMacWindow()
+#endif
 };

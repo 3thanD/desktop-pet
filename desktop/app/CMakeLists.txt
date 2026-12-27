@@ -10,6 +10,13 @@ target_compile_definitions(DesktopPet PRIVATE DESKTOP_PET_VERSION="${PROJECT_VER
 target_link_libraries(DesktopPet PRIVATE quickshell_compat Qt6::Widgets Qt6::Network)
 if(WIN32)
   target_link_libraries(DesktopPet PRIVATE user32 shell32)
+elseif(APPLE)
+  target_link_libraries(DesktopPet PRIVATE pet_mac)
+  target_sources(DesktopPet PRIVATE mac/DesktopPet.icns)
+  set_source_files_properties(mac/DesktopPet.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+  set_target_properties(DesktopPet PROPERTIES
+    MACOSX_BUNDLE ON
+    MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/mac/Info.plist.in)
 endif()
 
 # Shared files, byte-for-byte the ones the Omarchy plugin uses.
@@ -32,7 +39,9 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/hosts/WindowsHost.qml")
                    FILES ${PET_HOST_FILES})
 endif()
 
-install(TARGETS DesktopPet RUNTIME DESTINATION ${DESKTOP_PET_INSTALL_BINDIR})
+install(TARGETS DesktopPet
+  RUNTIME DESTINATION ${DESKTOP_PET_INSTALL_BINDIR}
+  BUNDLE DESTINATION .)
 
 if(DESKTOP_PET_BUILD_TESTS)
   add_subdirectory(tests)

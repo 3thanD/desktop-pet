@@ -10,6 +10,10 @@ add_library(quickshell_compat STATIC
 )
 target_include_directories(quickshell_compat PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(quickshell_compat PUBLIC Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
+if(APPLE)
+  target_sources(quickshell_compat PRIVATE mac/mac_window.h mac/mac_window.mm)
+  target_link_libraries(quickshell_compat PUBLIC "-framework AppKit")
+endif()
 qt_add_resources(quickshell_compat "quickshell_compat_qml"
   PREFIX "/quickshell-compat"
   FILES Process.qml

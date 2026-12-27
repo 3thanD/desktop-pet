@@ -327,6 +327,9 @@ QStringList claudeCandidates()
         h + "/.npm-global/bin/claude",
         h + "/.local/share/npm/bin/claude",
         h + "/.bun/bin/claude",
+        // Homebrew: apps opened from Finder don't get the shell's PATH
+        QStringLiteral("/opt/homebrew/bin/claude"),
+        QStringLiteral("/usr/local/bin/claude"),
     };
 #endif
 }
