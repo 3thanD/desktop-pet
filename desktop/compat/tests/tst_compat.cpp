@@ -29,8 +29,8 @@ static void handler(QtMsgType t, const QMessageLogContext &c, const QString &m) 
     const bool knownShadow = qstrcmp(c.category, "qt.qml.propertyCache.append") == 0 &&
                              m.contains(QLatin1String("Member enabled of the object PetBuddy"));
 #ifdef Q_OS_MACOS
-    // With host: null PetCore falls back to "monospace", which macOS lacks, so Qt scans the
-    // font aliases once and says so. The real app's MacHost uses the system UI font.
+    // The shared QML falls back to "monospace", which macOS lacks, so Qt scans the font
+    // aliases once (~60 ms) and says so. It renders with Menlo (see register.cpp).
     const bool knownFontScan = qstrcmp(c.category, "qt.qpa.fonts") == 0 &&
                                m.startsWith(QLatin1String("Populating font family aliases"));
 #else
