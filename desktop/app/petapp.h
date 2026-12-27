@@ -49,6 +49,9 @@ private:
     void onFullscreen(bool fullscreen, const QString &monitor);
     void quit();
     void refreshTray();
+    void setupColorMenu();
+    void refreshColorMenu();
+    void openColorPicker();
 
     IpcServer *m_ipc = nullptr;
     FullscreenWatcher *m_fullscreen = nullptr;
@@ -56,5 +59,9 @@ private:
     QMenu *m_menu = nullptr;
     QAction *m_toggleAction = nullptr;
     QAction *m_autostartAction = nullptr;
+    QMenu *m_colorMenu = nullptr;
+    QPointer<class QColorDialog> m_colorDialog;
+    QTimer m_colorWrite;        // debounces live picker changes
+    QString m_pendingColor;
     bool m_toldAboutTray = false;
 };
