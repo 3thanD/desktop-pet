@@ -196,8 +196,8 @@ def main():
         else:
             print("ok    usage %r" % (argv,))
 
-    # no adapter at all (Linux without PET_FAKE_COMPOSITOR)
-    if not sys.platform.startswith("win"):
+    # no adapter at all (Linux without PET_FAKE_COMPOSITOR; macOS always has its native one)
+    if sys.platform.startswith("linux"):
         total += 1
         env = {k: v for k, v in os.environ.items() if k != "PET_FAKE_COMPOSITOR"}
         r = subprocess.run([exe, "monitor"], capture_output=True, env=env, timeout=20)

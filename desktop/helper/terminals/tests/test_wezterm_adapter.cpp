@@ -8,6 +8,14 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+// Mac window bounds include the title bar (winfo_qt.cpp assumes 28 pt); elsewhere the
+// compositor reports the client area.
+#ifdef Q_OS_MACOS
+static constexpr int kTitleBar = 28;
+#else
+static constexpr int kTitleBar = 0;
+#endif
+
 class TestWezAdapter : public QObject {
     Q_OBJECT
     QTemporaryDir tmp;
@@ -56,7 +64,7 @@ private slots:
         w.app = QStringLiteral("wezterm-gui");
         w.title = QStringLiteral("pwsh");
         w.pid = 4242;
-        w.w = 742; w.h = 535;   // client geometry (Linux compositors report the client)
+        w.w = 742; w.h = 535 + kTitleBar;   // client geometry (Linux compositors report the client)
         const auto gi = wez->gridInfo(w, 1.0);
         QVERIFY(std::holds_alternative<GridInfo>(gi));
         const GridInfo g = std::get<GridInfo>(gi);
@@ -65,7 +73,7 @@ private slots:
         QCOMPARE(g.cw, 9.0);
         QCOMPARE(g.ch, 20.0);
         QCOMPARE(g.ox, 9.0);
-        QCOMPARE(g.oy, 44.0);   // fancy tab bar with the non-Windows 12pt title font: ceil(1.75*19) = 34, + 10 padding
+        QCOMPARE(g.oy, 44.0 + kTitleBar);   // fancy tab bar with the non-Windows 12pt title font: ceil(1.75*19) = 34, + 10 padding
         const auto cells = wez->readCells(w, g);
         QVERIFY(cells.has_value());
         QCOMPARE(cells->size(), 24);
@@ -83,7 +91,7 @@ private slots:
     {
         setList("wez_list_single.json");
         Window w; w.id = QStringLiteral("0x13"); w.app = QStringLiteral("wezterm-gui"); w.title = QStringLiteral("pwsh");
-        w.pid = 4242; w.w = 742; w.h = 535;
+        w.pid = 4242; w.w = 742; w.h = 535 + kTitleBar;
         const QJsonObject o = petterm::describeTerminal(w, 1.0);
         QCOMPARE(o.value(QStringLiteral("terminal")).toString(), QStringLiteral("wezterm"));
         QCOMPARE(o.value(QStringLiteral("cols")).toInt(), 80);
@@ -99,10 +107,10 @@ private slots:
         c.write(R"({"wezterm": {"dx": 1.5, "dy": -2}})");
         c.close();
         Window w; w.id = QStringLiteral("0x11"); w.app = QStringLiteral("wezterm-gui"); w.title = QStringLiteral("pwsh");
-        w.pid = 4242; w.w = 742; w.h = 535;
+        w.pid = 4242; w.w = 742; w.h = 535 + kTitleBar;
         const GridInfo g = std::get<GridInfo>(terminalAdapters().first()->gridInfo(w, 1.0));
         QCOMPARE(g.ox, 10.5);
-        QCOMPARE(g.oy, 42.0);
+        QCOMPARE(g.oy, 42.0 + kTitleBar);
         QFile::remove(c.fileName());
     }
     void missingCliMeansNoRemoteControl()
@@ -117,7 +125,7 @@ private slots:
     void failingCliMeansNoRemoteControl()
     {
         setList("does_not_exist.json");   // cat fails -> non-zero exit... and empty output
-        Window w; w.id = QStringLiteral("0x12"); w.app = QStringLiteral("wezterm-gui"); w.pid = 4242; w.w = 742; w.h = 535;
+        Window w; w.id = QStringLiteral("0x12"); w.app = QStringLiteral("wezterm-gui"); w.pid = 4242; w.w = 742; w.h = 535 + kTitleBar;
         const auto gi = terminalAdapters().first()->gridInfo(w, 1.0);
         QVERIFY(std::holds_alternative<QString>(gi));
         QCOMPARE(std::get<QString>(gi), QStringLiteral("no-remote-control"));
