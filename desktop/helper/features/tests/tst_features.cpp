@@ -315,7 +315,13 @@ private slots:
         QCOMPARE(few["applied"].toBool(), false);
         QCOMPARE(few["reason"].toString(), QString("too few pinned icons"));
         qunsetenv("DESKTOP_PET_TASKBAR_DIR");
-#ifndef Q_OS_WIN
+#if defined(Q_OS_MACOS)
+        // The Mac Dock always exists; its apps are read (never changed) through mac_dock.
+        QCOMPARE(dockInfo()["installed"].toBool(), true);
+        QVERIFY(dockInfo()["pinned"].toArray().size() >= 2);
+        QCOMPARE(dockSteal("hide")["visualOnly"].toBool(), true);
+        QCOMPARE(dockRestore()["ok"].toBool(), true);
+#elif !defined(Q_OS_WIN)
         QCOMPARE(dockInfo()["installed"].toBool(), false);
         QCOMPARE(dockInfo()["pinned"].toArray().size(), 0);
         QCOMPARE(dockSteal("hide")["reason"].toString(), QString("dock not installed"));

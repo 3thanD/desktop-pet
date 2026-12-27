@@ -5,10 +5,18 @@
 #include "compathost.h"
 #include "quickshell.h"
 #include "io.h"
+#ifdef Q_OS_MACOS
+#include "mac/mac_compositor.h"
+#endif
 
 #include <QAction>
+#include <QColorDialog>
+#include <QJsonParseError>
 #include <QApplication>
 #include <QDir>
+#include <QFile>
+#include <QSaveFile>
+#include <QFileInfo>
 #include <QIcon>
 #include <QJsonDocument>
 #include <QMenu>
@@ -18,6 +26,12 @@
 #include <QSettings>
 #include <QSystemTrayIcon>
 
+#ifdef Q_OS_MACOS
+#define PET_TRAY "menu bar"
+#else
+#define PET_TRAY "tray"
+#endif
+
 static const char kTarget[] = "desktoppet";
 
 // ================================================================== FullscreenWatcher
@@ -25,7 +39,7 @@ static const char kTarget[] = "desktoppet";
 FullscreenWatcher::FullscreenWatcher(QObject *parent) : QObject(parent) {
     m_source = qEnvironmentVariable("DESKTOP_PET_FULLSCREEN");
     if (m_source.isEmpty()) {
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
         m_source = QStringLiteral("native");
 #else
         m_source = QStringLiteral("helper");
@@ -45,6 +59,12 @@ void FullscreenWatcher::start() {
 
 void FullscreenWatcher::poll() {
     if (m_source == QLatin1String("native")) {
+#ifdef Q_OS_MACOS
+        const MacCompositor mac;
+        const std::optional<Monitor> mon = mac.focusedMonitor();
+        emit result(mac.foregroundFullscreen().value_or(false), mon ? mon->name : QString());
+        return;
+#endif
         void *pet = nullptr;
         for (PanelWindow *w : CompatHost::instance()->windows())
             if (w->layerNamespace() == QLatin1String("desktop-pet") && w->window() && w->window()->handle())
@@ -118,7 +138,7 @@ PetApp::PetApp(QObject *parent) : QObject(parent) {
         if (!m_toldAboutTray) {
             m_toldAboutTray = true;
             notify(QStringLiteral("Desktop Pet"),
-                   QStringLiteral("Your pet is napping in the tray. Click the tray icon to bring it back."));
+                   QStringLiteral("Your pet is napping. Use the slime icon in the " PET_TRAY " to bring it back."));
         }
     });
     connect(host, &CompatHost::hiddenChanged, this, &PetApp::refreshTray);
@@ -196,6 +216,132 @@ void PetApp::quit() {
     QCoreApplication::quit();
 }
 
+// ---------------------------------------------------------------- pet color
+// The pet's body color is the "color" key of config.json: "theme", "complement" or
+// "#rrggbb" (the same values as `desktop-pet color`). PetCore watches the file, so
+// writing it recolors the pet at once. Unknown keys are kept.
+
+static QString configPath() {
+    return QDir::homePath() + QStringLiteral("/.config/desktop-pet/config.json");
+}
+
+static QJsonObject readConfig() {
+    QFile f(configPath());
+    if (!f.open(QIODevice::ReadOnly)) return {};
+    QJsonParseError e;
+    const QJsonDocument d = QJsonDocument::fromJson(f.readAll(), &e);
+    return d.isObject() ? d.object() : QJsonObject();
+}
+
+static QString currentColorSetting() {
+    const QString c = readConfig().value(QStringLiteral("color")).toString();
+    return c.isEmpty() ? QStringLiteral("theme") : c;
+}
+
+static bool writeColorSetting(const QString &value) {
+    QFile probe(configPath());
+    if (probe.exists() && probe.open(QIODevice::ReadOnly)) {
+        // never overwrite a file we can't parse (the user may be editing it)
+        QJsonParseError e;
+        const QByteArray raw = probe.readAll();
+        if (!raw.trimmed().isEmpty() && !QJsonDocument::fromJson(raw, &e).isObject()) return false;
+    }
+    QJsonObject cfg = readConfig();
+    if (cfg.value(QStringLiteral("color")).toString() == value) return true;
+    cfg.insert(QStringLiteral("color"), value);
+    QDir().mkpath(QFileInfo(configPath()).absolutePath());
+    QSaveFile out(configPath());
+    if (!out.open(QIODevice::WriteOnly)) return false;
+    out.write(QJsonDocument(cfg).toJson(QJsonDocument::Indented));
+    return out.commit();
+}
+
+static QIcon swatchIcon(const QColor &c) {
+    QPixmap pm(32, 32);
+    pm.setDevicePixelRatio(2);
+    pm.fill(Qt::transparent);
+    QPainter p(&pm);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(QPen(c.darker(160), 1));
+    p.setBrush(c);
+    p.drawEllipse(QRectF(1.5, 1.5, 13, 13));
+    return QIcon(pm);
+}
+
+namespace {
+struct Swatch { const char *name; const char *hex; };
+// Bright, friendly picks that read well on light and dark desktops.
+constexpr Swatch kSwatches[] = {
+    {"Pink", "#ff6fb5"},   {"Purple", "#a974ff"}, {"Blue", "#4f8dff"}, {"Teal", "#2ec4b6"},
+    {"Green", "#5cd65c"},  {"Yellow", "#ffd23f"}, {"Orange", "#ff9b3d"}, {"Red", "#ff5252"},
+};
+}
+
+void PetApp::setupColorMenu() {
+    m_colorMenu = m_menu->addMenu(QStringLiteral("Pet color"));
+    m_colorWrite.setSingleShot(true);
+    m_colorWrite.setInterval(120);
+    connect(&m_colorWrite, &QTimer::timeout, this, [this] { writeColorSetting(m_pendingColor); });
+    connect(m_colorMenu, &QMenu::aboutToShow, this, &PetApp::refreshColorMenu);
+    refreshColorMenu();
+}
+
+void PetApp::refreshColorMenu() {
+    if (!m_colorMenu) return;
+    m_colorMenu->clear();
+    const QString cur = currentColorSetting().toLower();
+    auto choice = [&](const QString &label, const QString &value, const QIcon &icon = QIcon()) {
+        QAction *a = m_colorMenu->addAction(icon, label, this, [value] { writeColorSetting(value); });
+        a->setCheckable(true);
+        a->setChecked(cur == value.toLower());
+    };
+    m_colorMenu->addAction(QStringLiteral("Choose color…"), this, &PetApp::openColorPicker);
+    m_colorMenu->addSeparator();
+    for (const Swatch &s : kSwatches)
+        choice(QString::fromLatin1(s.name), QString::fromLatin1(s.hex), swatchIcon(QColor(QString::fromLatin1(s.hex))));
+    m_colorMenu->addSeparator();
+    choice(QStringLiteral("Theme colors"), QStringLiteral("theme"));
+    choice(QStringLiteral("Opposite colors"), QStringLiteral("complement"));
+    if (QColor::isValidColorName(cur) && cur.startsWith(QLatin1Char('#'))) {
+        bool known = false;
+        for (const Swatch &s : kSwatches) known = known || cur == QLatin1String(s.hex);
+        if (!known) choice(QStringLiteral("Custom ") + cur, cur, swatchIcon(QColor(cur)));
+    }
+}
+
+void PetApp::openColorPicker() {
+    setHidden(false);
+    if (m_colorDialog) {   // already open: bring it forward
+        m_colorDialog->raise();
+        m_colorDialog->activateWindow();
+        return;
+    }
+    const QString before = currentColorSetting();
+    const QColor start = QColor::isValidColorName(before) ? QColor(before) : QColor(QStringLiteral("#7fd36b"));
+    auto *dlg = new QColorDialog(start);
+    m_colorDialog = dlg;
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    dlg->setWindowTitle(QStringLiteral("Pet color"));
+    dlg->setOption(QColorDialog::NoButtons, false);
+    // Live preview while dragging around the wheel; Cancel puts the old color back.
+    connect(dlg, &QColorDialog::currentColorChanged, this, [this](const QColor &c) {
+        if (!c.isValid()) return;
+        m_pendingColor = c.name(QColor::HexRgb);
+        m_colorWrite.start();
+    });
+    connect(dlg, &QColorDialog::colorSelected, this, [this](const QColor &c) {
+        m_colorWrite.stop();
+        if (c.isValid()) writeColorSetting(c.name(QColor::HexRgb));
+    });
+    connect(dlg, &QDialog::rejected, this, [this, before] {
+        m_colorWrite.stop();
+        writeColorSetting(before);
+    });
+    dlg->show();
+    dlg->raise();
+    dlg->activateWindow();
+}
+
 // ---------------------------------------------------------------- tray
 
 void PetApp::setupTray() {
@@ -213,6 +359,7 @@ void PetApp::setupTray() {
         if (!result.isEmpty() && result != QLatin1String("ok")) notify(QStringLiteral("Desktop Pet"), result);
     });
     m_menu->addAction(QStringLiteral("Open menu"), this, [this] { setHidden(false); callPet(QStringLiteral("menu")); });
+    setupColorMenu();
     if (autostartSupported()) {
         m_menu->addSeparator();
         m_autostartAction = m_menu->addAction(QStringLiteral("Launch at login"));
@@ -227,7 +374,11 @@ void PetApp::setupTray() {
     m_tray->setToolTip(QStringLiteral("Desktop Pet"));
     m_tray->setContextMenu(m_menu);
     connect(m_tray, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason why) {
+#ifdef Q_OS_MACOS
+        Q_UNUSED(why);   // a click opens the menu on a Mac; "Show pet" is in there
+#else
         if (why == QSystemTrayIcon::Trigger || why == QSystemTrayIcon::DoubleClick) setHidden(false);
+#endif
     });
     m_tray->show();
     refreshTray();
@@ -244,8 +395,14 @@ void PetApp::refreshTray() {
 static const char kRunKey[] = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 static const char kRunValue[] = "DesktopPet";
 
+#ifdef Q_OS_MACOS
+static QString launchAgentPath() {
+    return QDir::homePath() + QStringLiteral("/Library/LaunchAgents/io.github.3thand.desktop-pet.plist");
+}
+#endif
+
 bool PetApp::autostartSupported() {
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
     return true;
 #else
     return false;
@@ -256,6 +413,8 @@ bool PetApp::autostartEnabled() {
 #ifdef Q_OS_WIN
     QSettings reg(QString::fromLatin1(kRunKey), QSettings::NativeFormat);
     return reg.contains(QString::fromLatin1(kRunValue));
+#elif defined(Q_OS_MACOS)
+    return QFile::exists(launchAgentPath());
 #else
     return false;
 #endif
@@ -271,6 +430,28 @@ void PetApp::setAutostart(bool on) {
                          QLatin1Char('"'));
     else
         reg.remove(QString::fromLatin1(kRunValue));
+#elif defined(Q_OS_MACOS)
+    // Same rule: written only when the user ticks the box. launchd reads it at the next login.
+    if (!on) {
+        QFile::remove(launchAgentPath());
+        return;
+    }
+    QDir().mkpath(QFileInfo(launchAgentPath()).absolutePath());
+    QSaveFile f(launchAgentPath());
+    if (!f.open(QIODevice::WriteOnly)) return;
+    f.write(QStringLiteral(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" "
+                "\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
+                "<plist version=\"1.0\"><dict>\n"
+                "  <key>Label</key><string>io.github.3thand.desktop-pet</string>\n"
+                "  <key>ProgramArguments</key><array><string>%1</string></array>\n"
+                "  <key>RunAtLoad</key><true/>\n"
+                "  <key>ProcessType</key><string>Interactive</string>\n"
+                "</dict></plist>\n")
+                .arg(QCoreApplication::applicationFilePath().toHtmlEscaped())
+                .toUtf8());
+    f.commit();
 #else
     Q_UNUSED(on);
 #endif

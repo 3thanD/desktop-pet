@@ -97,7 +97,7 @@ int main(int argc, char *argv[]) {
     QJsonObject reply;
     if (IpcClient::call(ipcServerName(), QStringLiteral("on"), {}, &reply, 1500)) return 0;
 
-    // First run on Windows: the optional brain uses the friend's own Claude Code quota,
+    // First run on Windows or macOS: the optional brain uses the friend's own Claude Code quota,
     // so it starts OFF. PetCore merges this partial config with its defaults; the
     // right-click menu turns it on.
     {
@@ -117,9 +117,13 @@ int main(int argc, char *argv[]) {
 
     QQmlApplicationEngine engine;
     QuickshellCompat::installImageProvider(&engine);
+#ifdef Q_OS_MACOS
+    const QString hostQml = QStringLiteral(":/pet/MacHost.qml");
+#else
     const QString hostQml = QStringLiteral(":/pet/WindowsHost.qml");
+#endif
     engine.rootContext()->setContextProperty(QStringLiteral("petHostUrl"),
-                                             QFile::exists(hostQml) ? QStringLiteral("qrc:/pet/WindowsHost.qml") : QString());
+                                             QFile::exists(hostQml) ? QStringLiteral("qrc") + hostQml : QString());
     engine.rootContext()->setContextProperty(QStringLiteral("petPluginDir"), QCoreApplication::applicationDirPath());
     engine.load(QUrl(QStringLiteral("qrc:/pet/Main.qml")));
     if (engine.rootObjects().isEmpty()) return 2;

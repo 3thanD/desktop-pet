@@ -43,6 +43,18 @@ if(WIN32)
     target_link_libraries(pet_helper_core PUBLIC user32 dwmapi shcore shell32 setupapi advapi32)
 endif()
 
+if(APPLE)
+    # Also linked by DesktopPet itself, for the full-screen check.
+    enable_language(OBJCXX)
+    add_library(pet_mac STATIC adapter.h compositor_ext.h
+        mac/mac_compositor.h mac/mac_compositor.mm mac/mac_dock.h mac/mac_dock.mm)
+    set_target_properties(pet_mac PROPERTIES AUTOMOC OFF)
+    target_compile_options(pet_mac PRIVATE -fobjc-arc)
+    target_include_directories(pet_mac PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(pet_mac PUBLIC Qt6::Core "-framework AppKit" "-framework CoreGraphics")
+    target_link_libraries(pet_helper_core PUBLIC pet_mac)
+endif()
+
 # ---------------------------------------------------------------- terminals / features
 set(_pet_helper_extra_sources "")
 set(_pet_helper_extra_libs "")
@@ -72,7 +84,7 @@ if(WIN32)
         target_sources(pet-helper PRIVATE win/pet-helper.manifest)
     endif()
 endif()
-if(NOT DESKTOP_PET_INSTALL_BINDIR)
+if(NOT DESKTOP_PET_INSTALL_BINDIR)  # standalone build
   install(TARGETS pet-helper RUNTIME DESTINATION bin)
 endif()
 

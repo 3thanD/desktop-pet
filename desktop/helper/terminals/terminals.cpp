@@ -17,6 +17,11 @@ QStringList knownUnsupportedTerminals()
                      QStringLiteral("tabby"), QStringLiteral("conemu"), QStringLiteral("conemu64"),
                      QStringLiteral("putty"), QStringLiteral("kitty"), QStringLiteral("ghostty"),
                      QStringLiteral("rio"), QStringLiteral("warp"), QStringLiteral("fluentterminal.app")};
+#ifdef Q_OS_MACOS
+    // executable names inside the .app bundles; Warp's is called "stable"
+    l << QStringLiteral("terminal") << QStringLiteral("iterm2") << QStringLiteral("stable")
+      << QStringLiteral("cmux");
+#endif
 #ifdef Q_OS_WIN
     const bool uiaOff = petterm::uiaDisabled();
 #else

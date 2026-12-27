@@ -74,6 +74,15 @@ QString WezTermAdapter::locateCli(qint64 pid)
     for (const QString &g : guesses)
         if (isExe(g))
             return g;
+#elif defined(Q_OS_MACOS)
+    // apps opened from Finder don't get the shell's PATH
+    const QStringList guesses = {
+        QStringLiteral("/Applications/WezTerm.app/Contents/MacOS/wezterm"),
+        QDir::homePath() + QStringLiteral("/Applications/WezTerm.app/Contents/MacOS/wezterm"),
+        QStringLiteral("/opt/homebrew/bin/wezterm"), QStringLiteral("/usr/local/bin/wezterm")};
+    for (const QString &g : guesses)
+        if (isExe(g))
+            return g;
 #endif
     return QString();
 }
