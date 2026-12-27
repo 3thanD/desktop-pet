@@ -24,6 +24,17 @@ if(DESKTOP_PET_BUILD_TESTS)
   find_package(Qt6 6.4 COMPONENTS Test)
 endif()
 
+# Qt 6.8's WrapOpenGL still links Apple's AGL framework, which newer macOS SDKs no
+# longer ship ("ld: framework 'AGL' not found"). Nothing here uses AGL: drop it.
+if(APPLE AND TARGET WrapOpenGL::WrapOpenGL)
+  get_target_property(_pet_gl_libs WrapOpenGL::WrapOpenGL INTERFACE_LINK_LIBRARIES)
+  if(_pet_gl_libs)
+    list(FILTER _pet_gl_libs EXCLUDE REGEX "AGL")
+    set_target_properties(WrapOpenGL::WrapOpenGL PROPERTIES INTERFACE_LINK_LIBRARIES "${_pet_gl_libs}")
+  endif()
+  unset(_pet_gl_libs)
+endif()
+
 # `cmake --install build --prefix X` puts DesktopPet and pet-helper in X/bin.
 # All QML/JS is compiled into DesktopPet's resources: nothing else to ship
 # except the Qt runtime (windeployqt). See app/README.md.
