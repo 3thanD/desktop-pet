@@ -42,8 +42,8 @@ desktop/build-mac.sh package     # dist/DesktopPet-macos.zip
 
 ## Check on a real Mac
 
-- [ ] `desktop/build-mac.sh` builds and every test passes
-- [ ] `pet-helper monitor`, `cursor`, `scan` and `dock-info` print sensible JSON
+- [x] `desktop/build-mac.sh` builds and every test passes
+- [x] `pet-helper monitor`, `cursor`, `scan` and `dock-info` print sensible JSON
       (in `build-mac/bin/DesktopPet.app/Contents/MacOS/`)
 - [ ] The pet appears, moves, and has no box or shadow around it
 - [ ] No Dock icon; the slime is in the menu bar and its menu works
