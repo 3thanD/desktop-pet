@@ -24,6 +24,19 @@
 static QStringList g_warnings;
 static QtMessageHandler g_prev = nullptr;
 static void handler(QtMsgType t, const QMessageLogContext &c, const QString &m) {
+    // Qt 6.12+ warns that PetBuddy's own `enabled` property shadows Item.enabled. The
+    // shadowing is intended and PetBuddy.qml is a shared file, so this one is expected.
+    const bool knownShadow = qstrcmp(c.category, "qt.qml.propertyCache.append") == 0 &&
+                             m.contains(QLatin1String("Member enabled of the object PetBuddy"));
+#ifdef Q_OS_MACOS
+    // With host: null PetCore falls back to "monospace", which macOS lacks, so Qt scans the
+    // font aliases once and says so. The real app's MacHost uses the system UI font.
+    const bool knownFontScan = qstrcmp(c.category, "qt.qpa.fonts") == 0 &&
+                               m.startsWith(QLatin1String("Populating font family aliases"));
+#else
+    const bool knownFontScan = false;
+#endif
+    if (knownShadow || knownFontScan) { if (g_prev) g_prev(t, c, m); return; }
     if (t == QtWarningMsg || t == QtCriticalMsg || t == QtFatalMsg) g_warnings << m;
     if (g_prev) g_prev(t, c, m);
 }
@@ -217,7 +230,12 @@ private slots:
         QVERIFY(!pet->inputRect().isEmpty());                         // Region { item: hitBox }
         QVERIFY(pet->window()->geometry().contains(pet->window()->geometry().topLeft() + pet->inputRect().center()));
         QVERIFY(overlay->isShown() && overlay->inputTransparent());   // Region {} = click-through
+#ifdef Q_OS_MACOS
+        // macOS has no input masks: updateMacWindow() toggles ignoresMouseEvents instead of the flag.
+        QVERIFY(!(overlay->window()->flags() & Qt::WindowTransparentForInput));
+#else
         QVERIFY(overlay->window()->flags() & Qt::WindowTransparentForInput);
+#endif
         QVERIFY(!menu->isShown());
         QVERIFY(!ball->isShown());
         QCOMPARE(pet->window()->size(), QSize(pet->implicitWidth(), pet->implicitHeight()));

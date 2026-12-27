@@ -7,6 +7,7 @@
 
 #include <QAbstractFileIconProvider>
 #include <QFileInfo>
+#include <QFont>
 #include <QImageReader>
 #include <QIcon>
 #include <QQmlEngine>
@@ -54,6 +55,12 @@ void QuickshellCompat::registerTypes() {
     static bool done = false;
     if (done) return;
     done = true;
+
+#ifdef Q_OS_MACOS
+    // The shared QML falls back to the generic "monospace" family, which macOS doesn't
+    // have: render it with Menlo instead of an arbitrary fallback font.
+    QFont::insertSubstitution(QStringLiteral("monospace"), QStringLiteral("Menlo"));
+#endif
 
     // ---- Quickshell
     const char *qs = "Quickshell";
